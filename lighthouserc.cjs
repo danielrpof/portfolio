@@ -1,0 +1,42 @@
+// Lighthouse gates for /en and /es: mobile preset, median of 3 runs, run against
+// `pnpm start` on the production build. Performance and Accessibility must stay at
+// 0.95 or above on both URLs. Best Practices and SEO only warn (the pre-launch
+// noindex fails the SEO crawlability audit by design).
+//
+// Budget baseline, measured 2026-12-04.
+// Source: GitHub Actions runner (ubuntu-latest), CI run
+// https://github.com/danielrpof/portfolio/actions/runs/47440129403
+// Median of 3 runs per URL (mobile preset):
+//   /en  script transfer 157695 bytes, CLS 0, TBT 59 ms, LCP 916 ms
+//   /es  script transfer 157695 bytes, CLS 0, TBT 59 ms, LCP 910 ms
+// Script budget = largest per-URL median + 40960 bytes (40 KB) = 198655 bytes,
+// asserted separately for each URL. CLS, TBT and LCP budgets are 0.05, 150 ms and
+// 2000 ms: each leaves more than 30% headroom over the worse URL's median.
+// Raise these numbers only in a dedicated PR that edits this file and explains the
+// new baseline.
+module.exports = {
+  ci: {
+    collect: {
+      startServerCommand: 'pnpm start',
+      startServerReadyTimeout: 30000,
+      url: ['http://localhost:3000/en', 'http://localhost:3000/es'],
+      numberOfRuns: 3,
+      settings: { chromeFlags: '--no-sandbox' },
+    },
+    assert: {
+      // The default is the best run of N, which would let one lucky run pass.
+      aggregationMethod: 'median',
+      assertions: {
+        'categories:performance': ['error', { minScore: 0.95 }],
+        'categories:accessibility': ['error', { minScore: 0.95 }],
+        'categories:best-practices': ['warn', { minScore: 0.9 }],
+        'categories:seo': ['warn', { minScore: 0.9 }],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.05 }],
+        'total-blocking-time': ['error', { maxNumericValue: 150 }],
+        'largest-contentful-paint': ['error', { maxNumericValue: 2000 }],
+        'resource-summary:script:size': ['error', { maxNumericValue: 198655 }],
+      },
+    },
+    upload: { target: 'filesystem', outputDir: '.lighthouseci/reports' },
+  },
+};
