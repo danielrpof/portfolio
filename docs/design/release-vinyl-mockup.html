@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palette mockups</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@400,500,600,700&f[]=satoshi@400,500,700&f[]=erode@400,500,600&display=swap">
+<style>
+  :root {
+    --head-font: "Chillax", sans-serif;
+    --body-font: "Satoshi", sans-serif;
+    --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.09 24.6%, 1.093 26.4%, 1.084 28.6%, 1.019 37.3%, 0.997 43.5%, 0.991 50.6%, 1.001 72.6%, 1);
+  }
+  [data-pal="valle"] {
+    --bg: #0F1838; --surface: #1B2A5C; --hi: #FFB03A; --ping: #FF4F9A;
+    --text: #F1EADF; --head: #F1EADF; --muted: #8C96C2; --line: #2A3A72;
+  }
+  [data-pal="vinyl"] {
+    --bg: #2B0F16; --surface: #44161F; --hi: #FFD60A; --ping: #FFD60A;
+    --text: #ECE3DE; --head: #D7DBE2; --muted: #B88A92; --line: #5A2330;
+  }
+  [data-body="erode"] { --body-font: "Erode", serif; }
+  [data-body="erode"] p, [data-body="erode"] li { line-height: 1.65; }
+
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--body-font); font-size: 18px; line-height: 1.55;
+    transition: background-color .5s ease, color .5s ease;
+  }
+  h1, h2, h3, .display { font-family: var(--head-font); color: var(--head); letter-spacing: -0.01em; }
+  a { color: var(--hi); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
+
+  /* ---------- review controls (not part of the site) ---------- */
+  .review {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: center;
+    padding: 10px 16px; background: #f5f5f5; color: #222;
+    font: 14px/1.3 system-ui, sans-serif; border-bottom: 1px solid #ddd;
+  }
+  .review .group { display: flex; gap: 6px; align-items: center; }
+  .review button {
+    font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #bbb;
+    background: #fff; cursor: pointer;
+  }
+  .review button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+  .review .pick { border-color: #1a7f37; color: #1a7f37; }
+  .review .pick.chosen { background: #1a7f37; color: #fff; }
+
+  /* ---------- site ---------- */
+  .site { position: relative; overflow: hidden; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; position: relative; z-index: 2; }
+  .topbar .name { font-family: var(--head-font); font-weight: 600; font-size: 20px; color: var(--head); }
+  .topbar nav { display: flex; gap: 22px; align-items: center; font-size: 16px; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .lang span { padding: 3px 10px; border-radius: 999px; color: var(--muted); }
+  .lang span.on { background: var(--surface); color: var(--text); }
+  .cv { color: var(--bg); background: var(--hi); padding: 7px 16px; border-radius: 999px; text-decoration: none; font-weight: 600; }
+
+  /* hero */
+  .hero { position: relative; padding: 40px 0 96px; min-height: 88vh; }
+  .atmos { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 64px; align-items: center; }
+
+  .cover {
+    aspect-ratio: 1; border-radius: 6px; position: relative; overflow: hidden;
+    background: var(--surface);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.55);
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 26px;
+  }
+  .cover .art { position: absolute; inset: 0; }
+  .cover .title { position: relative; font-family: var(--head-font); font-weight: 700; font-size: clamp(54px, 7vw, 84px); line-height: .86; color: var(--head); letter-spacing: -0.03em; }
+  .cover .title span { display: block; }
+  .cover .title span:nth-child(2) { color: var(--hi); }
+  .cover .tag { position: relative; margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+  /* vinyl peeking out of the sleeve */
+  [data-pal="vinyl"] .cover { overflow: visible; }
+  .record {
+    display: none; position: absolute; top: 6%; right: -18%; width: 88%; aspect-ratio: 1; border-radius: 50%; z-index: -1;
+    background:
+      radial-gradient(circle, var(--hi) 0 9%, #1A080C 9.5% 11%, transparent 11.5%),
+      repeating-radial-gradient(circle, #160609 0 2px, #22090F 2px 4px);
+    box-shadow: 0 20px 40px rgba(0,0,0,.5);
+  }
+  [data-pal="vinyl"] .record { display: block; }
+
+  .lede h1 { font-weight: 600; font-size: clamp(36px, 4.4vw, 58px); line-height: 1.04; max-width: 15ch; }
+  .lede p { margin-top: 18px; max-width: 46ch; color: var(--muted); font-size: 19px; }
+  .ctas { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .btn { padding: 11px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 16px; border: 1px solid var(--line); color: var(--text); }
+  .btn.primary { background: var(--hi); color: var(--bg); border-color: var(--hi); }
+
+  /* the drop notification */
+  .ping {
+    margin-top: 36px; max-width: 460px; background: var(--surface); border-radius: 8px;
+    border-left: 4px solid var(--ping); padding: 14px 18px 16px; font-family: "Satoshi", sans-serif;
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,.6);
+    transform-origin: top left;
+  }
+  .ping .who { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .ping .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--ping); display: grid; place-items: center; color: var(--bg); font-size: 12px; font-weight: 700; }
+  .ping .bot { font-size: 11px; background: var(--line); color: var(--text); padding: 1px 5px; border-radius: 3px; }
+  .ping .what { margin-top: 8px; font-weight: 700; font-size: 17px; color: var(--text); }
+  .ping .fields { margin-top: 8px; display: grid; grid-template-columns: repeat(3, auto); gap: 4px 22px; font-size: 14px; }
+  .ping .fields dt { color: var(--muted); }
+  .ping .fields dd { color: var(--text); }
+  .ping .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ping); margin-right: 6px; }
+
+  /* the one orchestrated load moment */
+  .play .cover { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+  .play .cover .title span { animation: setIn .6s cubic-bezier(.2,.7,.2,1) both; }
+  .play .cover .title span:nth-child(1) { animation-delay: .15s; }
+  .play .cover .title span:nth-child(2) { animation-delay: .25s; }
+  .play .record { animation: slideOut .9s cubic-bezier(.2,.7,.2,1) .3s both; }
+  .play .lede h1 { animation: setIn .6s cubic-bezier(.2,.7,.2,1) .35s both; }
+  .play .lede p, .play .ctas { animation: fade .5s ease .5s both; }
+  .play .ping { animation: drop .65s var(--ease-spring) .9s both; }
+  .play .ping .live { animation: pulse 1.6s ease-out 1.6s 2; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+  @keyframes setIn { from { opacity: 0; transform: translateY(.4em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-28px) scale(.94); } }
+  @keyframes slideOut { from { transform: translateX(-40%) rotate(-40deg); } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--ping); } 100% { box-shadow: 0 0 0 10px transparent; } }
+
+  /* tracklist */
+  .tracks { margin-top: 72px; position: relative; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line); }
+  .tracks a { display: block; padding: 16px 12px 0 0; text-decoration: none; color: var(--text); font-size: 16px; }
+  .tracks a b { display: block; font-family: var(--head-font); font-weight: 500; color: var(--muted); font-size: 14px; margin-bottom: 2px; }
+  .tracks a:hover { color: var(--hi); }
+
+  /* sections */
+  section.chapter { padding: 110px 0; border-top: 1px solid var(--line); }
+  .chapter h2 { font-weight: 600; font-size: clamp(34px, 4vw, 52px); line-height: 1.05; }
+  .chapter h2.wipe { clip-path: inset(0 100% 0 0); transition: clip-path .55s cubic-bezier(.65,0,.35,1); }
+  .chapter h2.wipe.in { clip-path: inset(0 0 0 0); }
+  .chapter .intro { margin-top: 14px; max-width: 58ch; color: var(--muted); }
+
+  .dt-grid { margin-top: 44px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; align-items: start; }
+  .video {
+    aspect-ratio: 16/10; border-radius: 8px; background: var(--surface); position: relative; overflow: hidden;
+    display: grid; place-items: center; border: 1px solid var(--line);
+  }
+  .video .playbtn { width: 68px; height: 68px; border-radius: 50%; background: var(--hi); display: grid; place-items: center; }
+  .video .playbtn::after { content: ""; border-left: 20px solid var(--bg); border-top: 12px solid transparent; border-bottom: 12px solid transparent; margin-left: 5px; }
+  .video .cap { position: absolute; bottom: 14px; left: 16px; font-size: 14px; color: var(--muted); }
+  .layers { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .layers li { background: var(--surface); border-radius: 8px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 12px; font-size: 16px; }
+  .layers li span:last-child { color: var(--muted); }
+  .layers li.deploy { background: transparent; border: 1px dashed var(--line); }
+  .more { display: inline-block; margin-top: 22px; font-weight: 600; }
+
+  .credits { margin-top: 44px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+  .credits h3 { font-weight: 500; font-size: 20px; color: var(--hi); margin-bottom: 10px; }
+  .credits ul { list-style: none; padding: 0; }
+  .credits li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+
+  footer { padding: 40px 0 120px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  footer code { font-family: ui-monospace, "Cascadia Code", monospace; color: var(--text); }
+
+  /* now viewing bar */
+  .nowbar {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40;
+    width: min(720px, calc(100% - 32px)); background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; font-size: 15px;
+  }
+  .nowbar .label { color: var(--muted); }
+  .nowbar .label b { color: var(--text); font-weight: 600; font-family: var(--head-font); display: inline-block; min-width: 110px; }
+  .nowbar .label b.swap { animation: swap .35s cubic-bezier(.2,.7,.2,1); }
+  @keyframes swap { from { opacity: 0; transform: translateY(8px); } }
+  .nowbar .track { height: 4px; border-radius: 4px; background: var(--line); position: relative; }
+  .nowbar .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--hi); border-radius: 4px; }
+  .nowbar .knob { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--hi); transform: translate(-50%, -50%); left: 0; }
+  .nowbar .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 860px) {
+    .wrap { padding: 0 16px; }
+    .hero-grid, .dt-grid { grid-template-columns: 1fr; gap: 36px; }
+    .cover { max-width: 340px; }
+    .tracks { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
+    .credits { grid-template-columns: 1fr 1fr; }
+    .topbar nav .gh { display: none; }
+    .nowbar { bottom: 10px; }
+    .ping .fields { grid-template-columns: repeat(2, auto); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .chapter h2.wipe { clip-path: none; }
+  }
+</style>
+</head>
+<body data-pal="vinyl" data-body="satoshi">
+
+<div class="review" role="toolbar" aria-label="Mockup controls">
+  <div class="group"><strong>Palette:</strong>
+    <button data-set-pal="valle" aria-pressed="false">Valle de noche</button>
+    <button data-set-pal="vinyl" aria-pressed="true">Vinyl sleeve</button>
+  </div>
+  <div class="group"><strong>Body font:</strong>
+    <button data-set-body="satoshi" aria-pressed="true">Satoshi</button>
+    <button data-set-body="erode" aria-pressed="false">Erode</button>
+  </div>
+  <div class="group">
+    <button id="replay">Replay intro</button>
+    <button class="pick" id="pick">Choose this palette</button>
+  </div>
+</div>
+
+<div class="site play" id="site">
+  <header class="wrap topbar">
+    <div class="name">Daniel Restrepo</div>
+    <nav>
+      <a class="gh" href="#">GitHub</a>
+      <a class="gh" href="#">LinkedIn</a>
+      <span class="lang" aria-label="Language"><span class="on">EN</span><span>ES</span></span>
+      <a class="cv" href="#">CV</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="intro" data-name="Intro">
+    <svg class="atmos" id="atmos" aria-hidden="true"></svg>
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="cover" aria-hidden="true">
+          <div class="record"></div>
+          <svg class="art" id="coverart"></svg>
+          <div class="title"><span>Daniel</span><span>Restrepo</span></div>
+          <div class="tag">Medellín, 2026</div>
+        </div>
+        <div class="lede">
+          <h1>Full stack developer who ships whole products.</h1>
+          <p>I build the interface, the API, the database and the pipeline that deploys them. Software engineering student in Medellín, open to remote.</p>
+          <div class="ctas">
+            <a class="btn primary" href="#">Download CV</a>
+            <a class="btn" href="#drop">See drop-tracker</a>
+          </div>
+          <div class="ping" role="status">
+            <div class="who"><span class="dot">d</span> drop-tracker <span class="bot">BOT</span> <span>today at 9:41</span></div>
+            <div class="what"><span class="live"></span>New release from Daniel Restrepo</div>
+            <dl class="fields">
+              <div><dt>Release</dt><dd>Portfolio</dd></div>
+              <div><dt>Type</dt><dd>Album</dd></div>
+              <div><dt>Languages</dt><dd>EN / ES</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tracks" aria-label="Sections">
+        <a href="#drop"><b>1</b>Drop-tracker</a>
+        <a href="#how"><b>2</b>How I work</a>
+        <a href="#projects"><b>3</b>Other projects</a>
+        <a href="#skills"><b>4</b>Skills</a>
+        <a href="#about"><b>5</b>About</a>
+        <a href="#contact"><b>6</b>Contact</a>
+      </nav>
+    </div>
+  </section>
+
+  <section class="chapter" id="drop" data-name="Drop-tracker">
+    <div class="wrap">
+      <h2 class="wipe">Drop-tracker</h2>
+      <p class="intro">Get a Discord message the moment an artist you follow releases something, including guest verses and deluxe tracks that streaming apps never tell you about.</p>
+      <div class="dt-grid">
+        <div class="video"><div class="playbtn" aria-label="Play demo"></div><span class="cap">Demo, 45 seconds</span></div>
+        <div>
+          <ul class="layers">
+            <li><span>Interface</span><span>React, TypeScript</span></li>
+            <li><span>API and scheduler</span><span>Go</span></li>
+            <li><span>Data</span><span>PostgreSQL</span></li>
+            <li><span>Notifications</span><span>Discord</span></li>
+            <li class="deploy"><span>Shipped with</span><span>Docker, GitHub Actions, Terraform, Azure</span></li>
+          </ul>
+          <a class="more" href="#">Read the case study</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="how" data-name="How I work">
+    <div class="wrap">
+      <h2 class="wipe">How I work</h2>
+      <p class="intro">Every change goes through a pull request. CI blocks the merge until lint, tests, 80% coverage and security scans pass, and big decisions get written down as design records.</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="projects" data-name="Other projects">
+    <div class="wrap">
+      <h2 class="wipe">Other projects</h2>
+      <p class="intro">Go automation runner: a containerized API that runs predefined server jobs behind API-key auth.</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="skills" data-name="Skills">
+    <div class="wrap">
+      <h2 class="wipe">Skills</h2>
+      <p class="intro">Each one links to where it shows up in my code.</p>
+      <div class="credits">
+        <div><h3>Frontend</h3><ul><li>React</li><li>TypeScript</li><li>CSS</li><li>Vitest</li></ul></div>
+        <div><h3>Backend</h3><ul><li>Go</li><li>REST APIs</li><li>Node.js</li><li>Java</li></ul></div>
+        <div><h3>Data</h3><ul><li>PostgreSQL</li><li>SQL migrations</li><li>Python</li><li>pandas</li></ul></div>
+        <div><h3>Cloud and DevOps</h3><ul><li>Docker</li><li>GitHub Actions</li><li>Terraform</li><li>Azure</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="about" data-name="About">
+    <div class="wrap"><h2 class="wipe">About</h2><p class="intro">8th-semester software engineering student based in Medellín, Colombia.</p></div>
+  </section>
+
+  <section class="chapter" id="contact" data-name="Contact">
+    <div class="wrap"><h2 class="wipe">Contact</h2><p class="intro">Send me a message and I'll reply within a day.</p></div>
+  </section>
+
+  <footer><div class="wrap">Deployed from commit <code>9c36c58</code>, all checks passed.</div></footer>
+
+  <div class="nowbar" aria-hidden="true">
+    <span class="label">Now viewing <b id="nowname">Intro</b></span>
+    <div class="track"><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
+    <span class="count" id="count">0 / 6</span>
+  </div>
+</div>
+
+<script>
+  const body = document.body;
+  const rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
+
+  function drawAtmos() {
+    const svg = document.getElementById('atmos');
+    const art = document.getElementById('coverart');
+    const pal = body.dataset.pal;
+    const w = 1600, h = 900;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+    let out = '';
+    if (pal === 'valle') {
+      // hillside lights: denser and warmer toward the valley floor
+      for (let i = 0; i < 520; i++) {
+        const x = rand() * w;
+        const ridge = 520 + Math.sin(x / 210) * 70 + Math.sin(x / 90) * 25;
+        const y = ridge + Math.pow(rand(), 0.7) * (h - ridge);
+        const r = 0.8 + rand() * 1.8;
+        const o = 0.25 + ((y - ridge) / (h - ridge)) * 0.6 * rand();
+        out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${rand() > .93 ? '#FF4F9A' : '#FFB03A'}" opacity="${o.toFixed(2)}"/>`;
+      }
+      out = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F1838" stop-opacity="0"/><stop offset="1" stop-color="#FFB03A" stop-opacity=".07"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#sky)"/>` + out;
+      art.innerHTML = `<defs><radialGradient id="glow" cx=".7" cy=".25" r=".6"><stop offset="0" stop-color="#FFB03A" stop-opacity=".35"/><stop offset="1" stop-color="#FFB03A" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#glow)"/>` +
+        Array.from({length: 90}, () => `<circle cx="${(rand()*100).toFixed(1)}%" cy="${(40 + rand()*30).toFixed(1)}%" r="${(0.6 + rand()*1.4).toFixed(1)}" fill="#FFB03A" opacity="${(0.3+rand()*0.6).toFixed(2)}"/>`).join('');
+    } else {
+      // grain + faint grooves
+      out = `<defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .85  0 0 0 .07 0"/></filter></defs><rect width="${w}" height="${h}" filter="url(#grain)"/>` +
+        Array.from({length: 14}, (_, i) => `<circle cx="${w*0.92}" cy="${h*0.15}" r="${220 + i*46}" fill="none" stroke="#FFD60A" stroke-opacity="${0.05 - i*0.003}" stroke-width="1"/>`).join('');
+      art.innerHTML = `<defs><linearGradient id="sl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A2330"/><stop offset="1" stop-color="#2B0F16"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#sl)"/>` +
+        Array.from({length: 7}, (_, i) => `<rect x="0" y="${8 + i*7}%" width="100%" height="2.2%" fill="#FFD60A" opacity="${(0.9 - i*0.12).toFixed(2)}"/>`).join('');
+    }
+    svg.innerHTML = out;
+  }
+
+  function setPressed(attr, val) {
+    document.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val)));
+  }
+  function replay() {
+    const s = document.getElementById('site');
+    s.classList.remove('play'); void s.offsetWidth; s.classList.add('play');
+  }
+  document.querySelectorAll('[data-set-pal]').forEach(b => b.addEventListener('click', () => {
+    body.dataset.pal = b.dataset.setPal; setPressed('data-set-pal', b.dataset.setPal); drawAtmos(); replay();
+    document.getElementById('pick').classList.remove('chosen');
+    document.getElementById('pick').textContent = 'Choose this palette';
+  }));
+  document.querySelectorAll('[data-set-body]').forEach(b => b.addEventListener('click', () => {
+    body.dataset.body = b.dataset.setBody; setPressed('data-set-body', b.dataset.setBody);
+  }));
+  document.getElementById('replay').addEventListener('click', () => { window.scrollTo({top: 0}); replay(); });
+  document.getElementById('pick').addEventListener('click', e => {
+    const choice = body.dataset.pal + '+' + body.dataset.body;
+    e.target.classList.add('chosen'); e.target.textContent = 'Chosen: ' + choice;
+    const proxy = document.createElement('div');
+    proxy.dataset.choice = choice; proxy.textContent = 'Palette ' + body.dataset.pal + ', body font ' + body.dataset.body;
+    if (typeof window.toggleSelect === 'function') window.toggleSelect(proxy);
+    if (window.brainstorm && typeof window.brainstorm.send === 'function') window.brainstorm.send({type: 'click', choice, text: proxy.textContent});
+  });
+
+  // section heading wipes, first appearance only
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .6});
+  document.querySelectorAll('h2.wipe').forEach(h => io.observe(h));
+
+  // now-viewing bar
+  const sections = [...document.querySelectorAll('[data-name]')];
+  const nameEl = document.getElementById('nowname');
+  let current = 'Intro';
+  function onScroll() {
+    const mid = window.scrollY + window.innerHeight * 0.45;
+    let idx = 0;
+    sections.forEach((s, i) => { if (s.offsetTop <= mid) idx = i; });
+    const name = sections[idx].dataset.name;
+    if (name !== current) { current = name; nameEl.textContent = name; nameEl.classList.remove('swap'); void nameEl.offsetWidth; nameEl.classList.add('swap'); }
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = Math.min(1, window.scrollY / max) * 100;
+    document.getElementById('fill').style.width = p + '%';
+    document.getElementById('knob').style.left = p + '%';
+    document.getElementById('count').textContent = idx + ' / 6';
+  }
+  window.addEventListener('scroll', onScroll, {passive: true});
+  drawAtmos(); onScroll();
+</script>
+</body>
+</html>

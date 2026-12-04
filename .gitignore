@@ -1,0 +1,12 @@
+# Local development tooling (AI agents, skills, planning notes).
+# Kept on this machine only, out of the public repo.
+.planning/
+.claude/
+.agents/
+.superpowers/
+.cursor/
+graphify-out/
+.graphifyignore
+skills-lock.json
+CLAUDE.md
+AGENTS.md
