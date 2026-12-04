@@ -1,0 +1,22 @@
+{
+  "HomePage": {
+    "title": "Daniel Restrepo, desarrollador full stack.",
+    "status": "Sitio en construcción.",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "linksLabel": "Perfiles"
+  },
+  "Metadata": {
+    "title": "Daniel Restrepo · Desarrollador full stack"
+  },
+  "LocaleSwitch": {
+    "label": "Idioma",
+    "en": "EN",
+    "es": "ES"
+  },
+  "Footer": {
+    "production": "Desplegado desde el commit <sha>{shortSha}</sha> · pipeline ✓",
+    "preview": "Vista previa del commit <sha>{shortSha}</sha> · verificaciones en curso",
+    "local": "Compilación local"
+  }
+}

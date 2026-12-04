@@ -1,0 +1,30 @@
+# Local development tooling (AI agents, skills, planning notes).
+# Kept on this machine only, out of the public repo.
+.planning/
+.claude/
+.agents/
+.superpowers/
+.cursor/
+graphify-out/
+.graphifyignore
+skills-lock.json
+CLAUDE.md
+AGENTS.md
+
+# Next.js and tooling build output
+/node_modules/
+/.next/
+/out/
+/coverage/
+/playwright-report/
+/test-results/
+/.lighthouseci/
+/.vercel/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+*.pem

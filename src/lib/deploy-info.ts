@@ -1,0 +1,38 @@
+export type DeployKind = 'production' | 'preview' | 'local';
+
+// A commit is only claimed when there is one to link to; anything else is local.
+export type DeployInfo =
+  | { kind: 'local' }
+  | { kind: 'production' | 'preview'; shortSha: string; commitUrl: string };
+
+const SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
+
+// Pure so tests can pass fixtures. The deployment kind decides which pipeline
+// claim the footer may make; only a production deployment may claim a pass.
+export function getDeployInfo(
+  env: Readonly<Record<string, string | undefined>>,
+  repoUrl: string,
+): DeployInfo {
+  const kind = env.VERCEL_ENV;
+  const sha = env.VERCEL_GIT_COMMIT_SHA;
+
+  if (
+    (kind !== 'production' && kind !== 'preview') ||
+    !sha ||
+    !SHA_PATTERN.test(sha)
+  ) {
+    return { kind: 'local' };
+  }
+  return {
+    kind,
+    shortSha: sha.slice(0, 7),
+    commitUrl: `${repoUrl}/commit/${sha}`,
+  };
+}
+
+// One message key per deployment kind, so a preview never reuses the production claim.
+export function footerMessageKey<I extends DeployInfo>(
+  info: I,
+): I['kind'] & DeployKind {
+  return info.kind;
+}

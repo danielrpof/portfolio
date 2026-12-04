@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signature moment mockups</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@400,500,600,700&f[]=satoshi@400,500,700&display=swap">
+<style>
+  :root {
+    --bg: #2B0F16; --surface: #44161F; --line: #5A2330; --head: #D7DBE2;
+    --text: #ECE3DE; --muted: #B88A92; --hi: #FFD60A;
+    --head-font: "Chillax", sans-serif; --body-font: "Satoshi", sans-serif;
+    --out: cubic-bezier(.2,.7,.2,1);
+    --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.09 24.6%, 1.093 26.4%, 1.084 28.6%, 1.019 37.3%, 0.997 43.5%, 0.991 50.6%, 1.001 72.6%, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body-font); font-size: 18px; line-height: 1.55; }
+  h1, .display { font-family: var(--head-font); color: var(--head); letter-spacing: -0.01em; }
+  a { color: var(--hi); }
+
+  /* review controls (not part of the site) */
+  .review { position: sticky; top: 0; z-index: 50; background: #f5f5f5; color: #222; font: 14px/1.4 system-ui, sans-serif; border-bottom: 1px solid #ddd; padding: 10px 16px; }
+  .review .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  .review button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+  .review button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+  .review .pick { border-color: #1a7f37; color: #1a7f37; }
+  .review .pick.chosen { background: #1a7f37; color: #fff; }
+  .review .desc { text-align: center; margin-top: 6px; color: #444; max-width: 760px; margin-inline: auto; }
+
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+  .topbar .name { font-family: var(--head-font); font-weight: 600; font-size: 20px; color: var(--head); }
+  .topbar nav { display: flex; gap: 22px; align-items: center; font-size: 16px; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .lang span { padding: 3px 10px; border-radius: 999px; color: var(--muted); }
+  .lang span.on { background: var(--surface); color: var(--text); }
+  .cv { color: var(--bg); background: var(--hi); padding: 7px 16px; border-radius: 999px; text-decoration: none; font-weight: 600; }
+
+  .hero { position: relative; overflow: hidden; padding: 40px 0 80px; min-height: calc(100vh - 90px); }
+  .atmos { position: absolute; inset: 0; pointer-events: none; }
+  .hero-grid { position: relative; display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 72px; align-items: center; }
+
+  /* sleeve + record */
+  .slot { position: relative; aspect-ratio: 1; }
+  .slot.pulling { overflow: hidden; }
+  .cover {
+    position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
+    background: linear-gradient(135deg, #5A2330, #2B0F16);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.6);
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 26px; z-index: 2;
+  }
+  .stripes { position: absolute; inset: 0; }
+  .stripes i { position: absolute; left: 0; right: 0; height: 2.2%; background: var(--hi); }
+  .cover .title { position: relative; font-family: var(--head-font); font-weight: 700; font-size: clamp(54px, 7vw, 84px); line-height: .86; color: var(--head); letter-spacing: -0.03em; }
+  .cover .title .word { display: block; }
+  .cover .title .word:nth-child(2) { color: var(--hi); }
+  .cover .title .ch { display: inline-block; }
+  .cover .tag { position: relative; margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+  .record {
+    position: absolute; top: 6%; right: -20%; width: 88%; aspect-ratio: 1; border-radius: 50%; z-index: 1;
+    background:
+      conic-gradient(from 20deg, transparent 0 8%, rgba(255,255,255,.10) 12%, transparent 18% 55%, rgba(255,255,255,.07) 60%, transparent 66%),
+      repeating-radial-gradient(circle, #160609 0 2px, #22090F 2px 4px);
+    box-shadow: 0 20px 40px rgba(0,0,0,.5);
+  }
+  .record .label {
+    position: absolute; inset: 35%; border-radius: 50%; background: var(--hi);
+    display: grid; place-items: center; color: var(--bg); font-family: var(--head-font); font-weight: 700; font-size: clamp(14px, 1.6vw, 20px);
+  }
+  .record .label::after { content: ""; position: absolute; width: 9%; aspect-ratio: 1; border-radius: 50%; background: #1A080C; }
+  .record .label span { position: absolute; top: 14%; }
+
+  .pocket {
+    position: absolute; left: -4%; right: -4%; bottom: -4%; height: 46%; z-index: 3; border-radius: 4px;
+    background: linear-gradient(180deg, #3A121B, #2B0F16);
+    border-top: 1px solid #7A3342; box-shadow: 0 -10px 30px rgba(0,0,0,.45);
+    opacity: 0; pointer-events: none;
+  }
+
+  .lede h1 { font-weight: 600; font-size: clamp(36px, 4.4vw, 58px); line-height: 1.04; max-width: 15ch; }
+  .lede p { margin-top: 18px; max-width: 46ch; color: var(--muted); font-size: 19px; }
+  .ctas { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .btn { padding: 11px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 16px; border: 1px solid var(--line); color: var(--text); }
+  .btn.primary { background: var(--hi); color: var(--bg); border-color: var(--hi); }
+
+  .ping { margin-top: 36px; max-width: 460px; background: var(--surface); border-radius: 8px; border-left: 4px solid var(--hi); padding: 14px 18px 16px; box-shadow: 0 18px 40px -18px rgba(0,0,0,.6); transform-origin: top left; }
+  .ping .who { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .ping .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--hi); display: grid; place-items: center; color: var(--bg); font-size: 12px; font-weight: 700; }
+  .ping .bot { font-size: 11px; background: var(--line); color: var(--text); padding: 1px 5px; border-radius: 3px; }
+  .ping .what { margin-top: 8px; font-weight: 700; font-size: 17px; }
+  .ping .fields { margin-top: 8px; display: grid; grid-template-columns: repeat(3, auto); gap: 4px 22px; font-size: 14px; }
+  .ping dt { color: var(--muted); }
+  .ping .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hi); margin-right: 6px; }
+
+  .tracks { margin-top: 64px; position: relative; display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line); }
+  .tracks a { display: block; padding: 16px 12px 0 0; text-decoration: none; color: var(--text); font-size: 16px; }
+  .tracks a b { display: block; font-family: var(--head-font); font-weight: 500; color: var(--muted); font-size: 14px; }
+
+  /* ---------- shared quiet entrances ---------- */
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes up { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes setIn { from { opacity: 0; transform: translateY(.45em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  .go .lede h1 { animation: setIn .6s var(--out) both; }
+  .go .lede p, .go .ctas { animation: fade .5s ease both; }
+  .go .tracks { animation: fade .6s ease both; }
+
+  /* ---------- A: notification drop ---------- */
+  .go.a .cover { animation: up .6s var(--out) both; }
+  .go.a .record { animation: recA .8s var(--out) .25s both; }
+  .go.a .lede h1 { animation-delay: .2s; }
+  .go.a .lede p, .go.a .ctas { animation-delay: .4s; }
+  .go.a .ping { animation: drop .7s var(--spring) .75s both; }
+  .go.a .ping .live { animation: pulse 1.4s ease-out 1.4s 2; }
+  .go.a .tracks { animation-delay: .9s; }
+  @keyframes recA { from { transform: translateX(-35%); } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-48px) scale(.92) rotate(-2deg); } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--hi); } 100% { box-shadow: 0 0 0 12px transparent; } }
+
+  /* ---------- B: needle drop ---------- */
+  .go.b .cover { animation: fade .35s ease both; }
+  .go.b .record { animation: spinOut 1.5s cubic-bezier(.15,.75,.25,1) .15s both; }
+  .go.b .cover .title .ch { animation: chIn .4s var(--out) both; animation-delay: calc(.55s + var(--i) * 45ms); }
+  .go.b .cover .tag { animation: fade .4s ease 1.3s both; }
+  .go.b .lede h1 { animation-delay: .9s; }
+  .go.b .lede p, .go.b .ctas { animation-delay: 1.1s; }
+  .go.b .ping { animation: up .5s var(--out) 1.4s both; }
+  .go.b .tracks { animation-delay: 1.4s; }
+  .go.b .ping .live { animation: pulse 1.4s ease-out 1.9s 2; }
+  @keyframes spinOut {
+    0% { transform: translateX(-42%) rotate(0deg); }
+    35% { transform: translateX(0) rotate(260deg); }
+    100% { transform: translateX(0) rotate(720deg); }
+  }
+  @keyframes chIn { from { opacity: 0; transform: translateY(.5em) rotate(6deg); } }
+
+  /* ---------- C: sleeve pull ---------- */
+  .go.c .cover { animation: pull 1s cubic-bezier(.7,0,.2,1) .1s both; }
+  .go.c .pocket { animation: pocket 1.3s ease .1s both; }
+  .go.c .cover .title .word { animation: punch .55s var(--spring) .95s both; transform-origin: left bottom; }
+  .go.c .cover .title .word:nth-child(2) { animation-delay: 1.05s; }
+  .go.c .stripes i { animation: stripe .45s var(--out) both; animation-delay: calc(.85s + var(--i) * 50ms); transform-origin: left; }
+  .go.c .record { animation: recC .7s var(--out) 1.15s both; }
+  .go.c .lede h1 { animation-delay: .7s; }
+  .go.c .lede p, .go.c .ctas { animation-delay: .9s; }
+  .go.c .ping { animation: up .5s var(--out) 1.3s both; }
+  .go.c .tracks { animation-delay: 1.2s; }
+  @keyframes pull { 0% { transform: translateY(78%); } 100% { transform: translateY(0); } }
+  @keyframes pocket { 0% { opacity: 1; transform: translateY(0); } 60% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(40%); } }
+  @keyframes punch { from { opacity: 0; transform: scale(.82); } }
+  @keyframes stripe { from { transform: scaleX(0); } }
+  @keyframes recC { from { transform: translateX(-40%); } }
+
+  @media (max-width: 860px) {
+    .wrap { padding: 0 16px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+    .slot { max-width: 300px; }
+    .tracks { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
+    .topbar nav .gh { display: none; }
+    .ping .fields { grid-template-columns: repeat(2, auto); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="review" role="toolbar" aria-label="Mockup controls">
+  <div class="row">
+    <strong>Intro:</strong>
+    <button data-v="a" aria-pressed="false">A. Notification drop</button>
+    <button data-v="b" aria-pressed="true">B. Needle drop</button>
+    <button data-v="c" aria-pressed="false">C. Sleeve pull</button>
+    <button id="replay">Replay</button>
+    <button class="pick" id="pick">Choose this intro</button>
+  </div>
+  <p class="desc" id="desc"></p>
+</div>
+
+<div class="wrap topbar">
+  <div class="name">Daniel Restrepo</div>
+  <nav>
+    <a class="gh" href="#">GitHub</a>
+    <a class="gh" href="#">LinkedIn</a>
+    <span class="lang"><span class="on">EN</span><span>ES</span></span>
+    <a class="cv" href="#">CV</a>
+  </nav>
+</div>
+
+<section class="hero" id="hero">
+  <svg class="atmos" id="atmos" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="slot" id="slot" aria-hidden="true">
+        <div class="record"><div class="label"><span>DR</span></div></div>
+        <div class="cover">
+          <div class="stripes" id="stripes"></div>
+          <div class="title" id="title"><span class="word">Daniel</span><span class="word">Restrepo</span></div>
+          <div class="tag">Medellín, 2026</div>
+        </div>
+        <div class="pocket"></div>
+      </div>
+      <div class="lede">
+        <h1>Full stack developer who ships whole products.</h1>
+        <p>I build the interface, the API, the database and the pipeline that deploys them. Software engineering student in Medellín, open to remote.</p>
+        <div class="ctas"><a class="btn primary" href="#">Download CV</a><a class="btn" href="#">See drop-tracker</a></div>
+        <div class="ping" role="status">
+          <div class="who"><span class="dot">d</span> drop-tracker <span class="bot">BOT</span> <span>today at 9:41</span></div>
+          <div class="what"><span class="live"></span>New release from Daniel Restrepo</div>
+          <dl class="fields">
+            <div><dt>Release</dt><dd>Portfolio</dd></div>
+            <div><dt>Type</dt><dd>Album</dd></div>
+            <div><dt>Languages</dt><dd>EN / ES</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <nav class="tracks" aria-label="Sections">
+      <a href="#"><b>1</b>Drop-tracker</a><a href="#"><b>2</b>How I work</a><a href="#"><b>3</b>Other projects</a>
+      <a href="#"><b>4</b>Skills</a><a href="#"><b>5</b>About</a><a href="#"><b>6</b>Contact</a>
+    </nav>
+  </div>
+</section>
+
+<script>
+  const desc = {
+    a: 'The drop-tracker notification springs into the hero and pulses. Your product is the star; the cover and record arrive quietly first.',
+    b: 'Chosen: the record spins out of the sleeve and settles while your name sets in, then the notification fades in and its live dot pulses twice.',
+    c: 'The whole cover is pulled up out of a sleeve, then your name and the stripes punch in. The cover is the star; the record slides out last.'
+  };
+  // split title into characters for B
+  document.querySelectorAll('#title .word').forEach(w => {
+    let i = w.parentElement.querySelectorAll('.ch').length;
+    w.innerHTML = [...w.textContent].map(c => `<span class="ch" style="--i:${i++}">${c}</span>`).join('');
+  });
+  document.getElementById('stripes').innerHTML =
+    Array.from({length: 7}, (_, i) => `<i style="top:${8 + i * 7}%;opacity:${(0.9 - i * 0.12).toFixed(2)};--i:${i}"></i>`).join('');
+
+  const w = 1600, h = 900, svg = document.getElementById('atmos');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  svg.innerHTML = `<defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .85  0 0 0 .07 0"/></filter></defs><rect width="${w}" height="${h}" filter="url(#grain)"/>` +
+    Array.from({length: 14}, (_, i) => `<circle cx="${w * .92}" cy="${h * .15}" r="${220 + i * 46}" fill="none" stroke="#FFD60A" stroke-opacity="${(0.05 - i * 0.003).toFixed(3)}"/>`).join('');
+
+  const hero = document.getElementById('hero'), slot = document.getElementById('slot');
+  let v = 'b';
+  function play() {
+    hero.className = 'hero'; void hero.offsetWidth; hero.classList.add('go', v);
+    slot.classList.toggle('pulling', v === 'c');
+    if (v === 'c') setTimeout(() => slot.classList.remove('pulling'), 1150);
+    document.getElementById('desc').textContent = desc[v];
+  }
+  document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {
+    v = b.dataset.v;
+    document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const p = document.getElementById('pick'); p.classList.remove('chosen'); p.textContent = 'Choose this intro';
+    play();
+  }));
+  document.getElementById('replay').addEventListener('click', play);
+  document.getElementById('pick').addEventListener('click', e => {
+    e.target.classList.add('chosen'); e.target.textContent = 'Chosen: ' + v.toUpperCase();
+    if (window.brainstorm) window.brainstorm.send({type: 'click', choice: v, text: 'Intro ' + v.toUpperCase()});
+  });
+  play();
+</script>
+</body>
+</html>
