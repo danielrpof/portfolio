@@ -1,0 +1,22 @@
+{
+  "HomePage": {
+    "title": "Daniel Restrepo, full stack developer.",
+    "status": "Site in progress.",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "linksLabel": "Profiles"
+  },
+  "Metadata": {
+    "title": "Daniel Restrepo · Full stack developer"
+  },
+  "LocaleSwitch": {
+    "label": "Language",
+    "en": "EN",
+    "es": "ES"
+  },
+  "Footer": {
+    "production": "Deployed from commit <sha>{shortSha}</sha> · pipeline ✓",
+    "preview": "Preview of commit <sha>{shortSha}</sha> · checks running",
+    "local": "Local build"
+  }
+}

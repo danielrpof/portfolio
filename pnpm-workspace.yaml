@@ -1,0 +1,4 @@
+minimumReleaseAge: 1440
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - '@swc/core'
