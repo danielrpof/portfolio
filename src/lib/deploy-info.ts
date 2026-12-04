@@ -13,7 +13,6 @@ export function getDeployInfo(
   env: Readonly<Record<string, string | undefined>>,
   repoUrl: string,
 ): DeployInfo {
-  const unusedLocal = 42;
   const kind = env.VERCEL_ENV;
   const sha = env.VERCEL_GIT_COMMIT_SHA;
 
@@ -22,7 +21,7 @@ export function getDeployInfo(
     !sha ||
     !SHA_PATTERN.test(sha)
   ) {
-    return { kind: 'local' };
+    return { kind: "local" };
   }
   return {
     kind,
