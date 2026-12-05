@@ -20,6 +20,8 @@ AGENTS.md
 /test-results/
 /.lighthouseci/
 /.vercel/
+# Licensed font files are fetched at build time and must never be committed.
+/src/fonts/
 *.tsbuildinfo
 next-env.d.ts
 .env*

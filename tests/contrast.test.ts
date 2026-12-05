@@ -1,0 +1,142 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseCss } from './css-parse';
+
+type Rgb = [number, number, number];
+
+function parseHex(hex: string): Rgb {
+  const raw = hex.trim().replace(/^#/, '');
+  const full =
+    raw.length === 3
+      ? raw
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : raw;
+  if (!/^[0-9a-f]{6}$/i.test(full)) throw new Error(`Not a hex colour: ${hex}`);
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as Rgb;
+}
+
+function luminance([r, g, b]: Rgb): number {
+  const [lr, lg, lb] = [r, g, b].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+}
+
+function ratioRgb(a: Rgb, b: Rgb): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function ratio(a: string, b: string): number {
+  return ratioRgb(parseHex(a), parseHex(b));
+}
+
+function composite(fg: Rgb, alpha: number, bg: Rgb): Rgb {
+  return fg.map((c, i) => c * alpha + bg[i] * (1 - alpha)) as Rgb;
+}
+
+// WCAG AA for normal text, inclusive at the threshold.
+function passesAA(r: number): boolean {
+  return r >= 4.5;
+}
+
+const tokensPath = new URL('../src/app/tokens.css', import.meta.url);
+const tokens = parseCss(readFileSync(tokensPath, 'utf8'), tokensPath.pathname);
+
+function token(name: string): string {
+  let value: string | undefined;
+  tokens.walkDecls(name, (decl) => {
+    value ??= decl.value;
+  });
+  if (value === undefined)
+    throw new Error(`Token ${name} is not in tokens.css`);
+  return value;
+}
+
+const round = (n: number) => Math.round(n * 100) / 100;
+const rgb = (name: string) => parseHex(token(name));
+
+const GRAIN: Rgb = [255, 230, 217];
+const GRAIN_ALPHA = 0.04;
+
+const pairs: [string, string, number][] = [
+  ['--text', '--bg', 14.04],
+  ['--head', '--bg', 12.79],
+  ['--muted', '--bg', 5.99],
+  ['--hi', '--bg', 12.58],
+  ['--text', '--surface', 12.03],
+  ['--head', '--surface', 10.95],
+  ['--muted', '--surface', 5.14],
+  ['--hi', '--surface', 10.78],
+];
+
+describe('UI-SPEC contrast table (read from tokens.css)', () => {
+  it.each(pairs)('%s on %s is %d', (fg, bg, expected) => {
+    const r = ratioRgb(rgb(fg), rgb(bg));
+    expect(round(r)).toBe(expected);
+  });
+
+  it('keeps every listed text pair at AA or better (hi on surface is non-text)', () => {
+    for (const [fg, bg] of pairs.filter(([fg]) => fg !== '--hi')) {
+      expect(passesAA(ratioRgb(rgb(fg), rgb(bg))), `${fg} on ${bg}`).toBe(true);
+    }
+  });
+
+  it('documents muted on line as the failing pair', () => {
+    const r = ratioRgb(rgb('--muted'), rgb('--line'));
+    expect(round(r)).toBe(4.13);
+    expect(passesAA(r)).toBe(false);
+  });
+});
+
+describe('grain worst case at 0.04 alpha', () => {
+  const under = (bgName: string) => composite(GRAIN, GRAIN_ALPHA, rgb(bgName));
+
+  it('muted on surface stays at 4.66', () => {
+    const r = ratioRgb(rgb('--muted'), under('--surface'));
+    expect(round(r)).toBe(4.66);
+    expect(passesAA(r)).toBe(true);
+  });
+
+  it('muted on bg is 5.50 and text on surface is 10.92', () => {
+    expect(round(ratioRgb(rgb('--muted'), under('--bg')))).toBe(5.5);
+    expect(round(ratioRgb(rgb('--text'), under('--surface')))).toBe(10.92);
+  });
+});
+
+describe('translucent desktop bar (surface at 96%)', () => {
+  it('keeps muted text at 4.71 over the accent and 4.68 over body text', () => {
+    const overHi = composite(rgb('--surface'), 0.96, rgb('--hi'));
+    const overText = composite(rgb('--surface'), 0.96, rgb('--text'));
+    expect(round(ratioRgb(rgb('--muted'), overHi))).toBe(4.71);
+    expect(round(ratioRgb(rgb('--muted'), overText))).toBe(4.68);
+  });
+});
+
+describe('contrast helpers', () => {
+  it('treats the AA threshold as inclusive (adjacency)', () => {
+    expect(passesAA(4.5)).toBe(true);
+    expect(passesAA(4.49)).toBe(false);
+  });
+
+  it('throws for a token missing from tokens.css (empty)', () => {
+    expect(() => token('--not-a-token')).toThrow(/not in tokens\.css/);
+  });
+
+  it('parses 3 and 6 digit hex in either case identically (encoding)', () => {
+    expect(ratio('#fff', '#000')).toBe(ratio('#FFFFFF', '#000000'));
+    expect(ratio('#FfF', '#000')).toBe(ratio('#ffffff', '#000000'));
+    expect(round(ratio('#fff', '#000'))).toBe(21);
+  });
+
+  it('is symmetric for every tested pair (ordering)', () => {
+    for (const [fg, bg] of pairs) {
+      expect(ratioRgb(rgb(fg), rgb(bg))).toBe(ratioRgb(rgb(bg), rgb(fg)));
+    }
+    expect(ratio('#fff', '#2b0f16')).toBe(ratio('#2b0f16', '#fff'));
+  });
+});
