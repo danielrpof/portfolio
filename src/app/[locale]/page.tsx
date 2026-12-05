@@ -1,26 +1,32 @@
 import { getTranslations } from 'next-intl/server';
-import { siteConfig } from '@/lib/site-config';
+import { Grooves } from '@/components/Grooves/Grooves';
+import { HeroSlot } from '@/components/HeroSlot/HeroSlot';
+import { SectionShell } from '@/components/SectionShell/SectionShell';
+import { Tracklist } from '@/components/Tracklist/Tracklist';
+import { sections } from '@/lib/sections';
 import styles from './page.module.css';
 
 export default async function HomePage() {
-  const t = await getTranslations('HomePage');
+  const s = await getTranslations('Sections');
 
   return (
     <main className={styles.main}>
-      <h1 className={styles.title}>{t('title')}</h1>
-      <p className={styles.status}>{t('status')}</p>
-      <ul className={styles.links} aria-label={t('linksLabel')}>
-        <li>
-          <a className={styles.link} href={siteConfig.social.github}>
-            {t('github')}
-          </a>
-        </li>
-        <li>
-          <a className={styles.link} href={siteConfig.social.linkedin}>
-            {t('linkedin')}
-          </a>
-        </li>
-      </ul>
+      <div className={styles.heroFrame}>
+        <Grooves />
+        <div className={`wrap ${styles.frameInner}`}>
+          <HeroSlot />
+          <Tracklist />
+        </div>
+      </div>
+      <div data-hero-end aria-hidden="true" className={styles.heroEnd} />
+      {sections.map(({ id, key }) => (
+        <SectionShell
+          key={id}
+          id={id}
+          title={s(`${key}.title`)}
+          intro={s(`${key}.intro`)}
+        />
+      ))}
     </main>
   );
 }

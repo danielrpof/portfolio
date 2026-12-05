@@ -1,0 +1,117 @@
+.topBar {
+  position: static;
+  padding-block: var(--space-lg);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm) var(--space-lg);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hit);
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--head);
+  text-decoration: none;
+}
+
+/* The section links appear from 860px; below it the nav is out of the
+   accessibility tree and the bar shows only the wordmark, EN | ES and CV. */
+.sections {
+  display: none;
+}
+
+.sectionList {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hit);
+  font-size: var(--text-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-sm);
+
+  /* Stays on the right edge even when it wraps onto a row of its own. */
+  margin-inline-start: auto;
+}
+
+.cv {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-block-size: var(--hit);
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-pill);
+  background: var(--hi);
+  color: var(--bg);
+  font-size: var(--text-small);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* The global a:active colour would turn the pill text pale on yellow. */
+.cv:active {
+  color: var(--bg);
+}
+
+@media (hover: hover) {
+  .wordmark:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
+  .sectionLink:hover {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
+  .cv:hover {
+    opacity: 0.88;
+    transition: opacity var(--dur-fast);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wordmark:active,
+  .sectionLink:active {
+    transform: translateY(1px);
+  }
+
+  .cv:active {
+    transform: translateY(1px);
+  }
+}
+
+@media (min-width: 860px) {
+  .sections {
+    display: block;
+  }
+}

@@ -1,0 +1,34 @@
+.section {
+  border-block-start: var(--border);
+  padding-block: var(--space-3xl);
+  min-block-size: 80svh;
+}
+
+.headingMask {
+  overflow: hidden;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+
+/* The ring sits on the mask so its overflow clipping never hides it. */
+.headingMask:has(> h2:focus-visible) {
+  outline: var(--ring-width) solid var(--hi);
+  outline-offset: var(--ring-offset);
+}
+
+.intro {
+  color: var(--muted);
+  max-inline-size: var(--measure-intro);
+  margin-block: var(--space-md) 0;
+  text-wrap: pretty;
+}
+
+@media (min-width: 860px) {
+  .section {
+    padding-block: var(--space-4xl);
+  }
+
+  .intro {
+    margin-block-start: var(--space-lg);
+  }
+}

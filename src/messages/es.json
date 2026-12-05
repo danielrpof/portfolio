@@ -1,13 +1,48 @@
 {
-  "HomePage": {
-    "title": "Daniel Restrepo, desarrollador full stack.",
-    "status": "Sitio en construcción.",
+  "Hero": {
+    "name": "Daniel Restrepo",
+    "pitch": "Desarrollador full stack que entrega productos completos.",
     "github": "GitHub",
     "linkedin": "LinkedIn",
     "linksLabel": "Perfiles"
   },
   "Metadata": {
     "title": "Daniel Restrepo · Desarrollador full stack"
+  },
+  "TopBar": {
+    "wordmark": "Daniel Restrepo",
+    "sectionsLabel": "Secciones",
+    "cv": "CV",
+    "cvHint": "(PDF, se abre en una pestaña nueva)"
+  },
+  "Tracklist": {
+    "label": "Contenido"
+  },
+  "Sections": {
+    "dropTracker": {
+      "title": "Drop-tracker",
+      "intro": "Recibe un mensaje de Discord en cuanto un artista que sigues publica algo, incluidos los featurings y las ediciones deluxe que las apps de streaming omiten."
+    },
+    "howIWork": {
+      "title": "Cómo trabajo",
+      "intro": "Cada cambio pasa por un pull request, las comprobaciones de CI bloquean el merge y las decisiones importantes quedan escritas como registros de diseño."
+    },
+    "otherProjects": {
+      "title": "Otros proyectos",
+      "intro": "Go automation runner: una API en contenedor que ejecuta tareas de servidor predefinidas con autenticación por clave de API."
+    },
+    "skills": {
+      "title": "Habilidades",
+      "intro": "Las herramientas que más uso, cada una enlazada a donde aparece en mi código."
+    },
+    "about": {
+      "title": "Sobre mí",
+      "intro": "Estudiante de ingeniería de software en octavo semestre, con sede en Medellín, Colombia, y abierto a trabajo remoto."
+    },
+    "contact": {
+      "title": "Contacto",
+      "intro": "Envíame un mensaje o escríbeme por LinkedIn o GitHub."
+    }
   },
   "LocaleSwitch": {
     "label": "Idioma",

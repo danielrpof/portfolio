@@ -10,6 +10,11 @@ export type SiteConfig = {
     github: string;
     linkedin: string;
   };
+  // Placeholder CV files until launch; filenames stay stable so only the files change.
+  cv: {
+    en: string;
+    es: string;
+  };
 };
 
 export const siteConfig = {
@@ -19,5 +24,9 @@ export const siteConfig = {
   social: {
     github: 'https://github.com/danielrpof',
     linkedin: 'https://www.linkedin.com/in/daniel-restrepo-f',
+  },
+  cv: {
+    en: '/cv/daniel-restrepo-cv-en.pdf',
+    es: '/cv/daniel-restrepo-cv-es.pdf',
   },
 } as const satisfies SiteConfig;
