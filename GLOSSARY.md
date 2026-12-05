@@ -34,6 +34,36 @@ _Avoid_: Copy, UI string, page text
 One numbered part of the homepage, listed in the tracklist. Its identity is the same in both locales, so switching locale keeps the visitor on it.
 _Avoid_: Track, block, panel
 
+**Hero**:
+The unnumbered opening of the homepage, before the first section. It is not a section and has no place in the tracklist.
+_Avoid_: Intro section, header, banner
+
+**Entrance**:
+A section's short reveal the first time it comes into view on a page load. It never replays, and visitors who ask for reduced motion see the section already in place.
+_Avoid_: Animation, transition, reveal
+
+## Site frame
+
+**Top bar**:
+The strip at the top of every page with the name, links to the sections, the locale switch and the CV link. It scrolls away with the page.
+_Avoid_: Header, navbar, menu
+
+**Tracklist**:
+The numbered list of every section in reading order, shown at the bottom of the hero like the back of an album sleeve.
+_Avoid_: Table of contents, section nav, menu
+
+**Now viewing bar**:
+The bar that floats at the bottom of the homepage once the visitor scrolls past the hero. It names the current section, shows how far down the page they are, and opens the section list.
+_Avoid_: Progress bar, player bar, sticky nav
+
+**Section list**:
+The numbered list of sections that the now viewing bar opens, with the current section marked. Picking one takes the visitor there.
+_Avoid_: Menu, dropdown, drawer
+
+**CV link**:
+The link that opens the CV for the current locale as a PDF in a new tab.
+_Avoid_: CV download, resume button
+
 **Placeholder**:
 Stand-in text or media that marks where real content or owner assets will go before launch.
 _Avoid_: Mock, dummy, lorem
