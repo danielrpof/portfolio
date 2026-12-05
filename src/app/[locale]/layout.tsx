@@ -1,7 +1,8 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { Ballast } from '@/components/Ballast/Ballast';
 import { Footer } from '@/components/Footer/Footer';
 import { LocaleSwitch } from '@/components/LocaleSwitch/LocaleSwitch';
 import { routing } from '@/i18n/routing';
@@ -12,13 +13,6 @@ import '../globals.css';
 // layout (headers, cookies, ...) must fail the build rather than go dynamic.
 export const dynamic = 'error';
 export const dynamicParams = false;
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-};
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -57,6 +51,7 @@ export default async function RootLayout({
             <LocaleSwitch />
           </header>
           {children}
+          <Ballast />
           <Footer />
         </NextIntlClientProvider>
       </body>
