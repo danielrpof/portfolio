@@ -25,7 +25,7 @@ export function getDeployInfo(
   }
   return {
     kind,
-    shortSha: sha.slice(0, 7),
+    shortSha: sha.slice(0, 8),
     commitUrl: `${repoUrl}/commit/${sha}`,
   };
 }
@@ -36,5 +36,3 @@ export function footerMessageKey<I extends DeployInfo>(
 ): I['kind'] & DeployKind {
   return info.kind;
 }
-
-export const brokenType: number = 'x';
