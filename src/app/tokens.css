@@ -1,0 +1,127 @@
+/*
+ * Design tokens: the single source of truth for palette, spacing, type,
+ * shape, layering, motion and focus. This is the only stylesheet allowed to
+ * contain hex literals, and only inside the one top-level :root block below.
+ * Lengths are authored in rem (px / 16).
+ */
+:root {
+  color-scheme: dark;
+
+  /* Palette */
+  --bg: #2b0f16;
+  --surface: #44161f;
+  --line: #5a2330;
+  --head: #d7dbe2;
+  --text: #ece3de;
+  --muted: #b88a92;
+  --hi: #ffd60a;
+
+  /* Spacing */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+  --space-4xl: 6rem;
+
+  /* Layout */
+  --wrap-max: 72.5rem;
+  --gutter: 1rem;
+  --hit: 2.75rem;
+  --nowbar-h: 3.5rem;
+  --nowbar-gap: 0.5rem;
+  --measure-body: 62ch;
+  --measure-intro: 58ch;
+
+  /* Type: sizes */
+  --text-h1: clamp(2.25rem, 1.5rem + 3.2vw, 3.625rem);
+  --text-h2: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --text-body: clamp(1rem, 0.8rem + 0.55vw, 1.125rem);
+  --text-small: 0.875rem;
+
+  /* Type: line heights */
+  --leading-h1: 1.08;
+  --leading-h2: 1.1;
+  --leading-body: 1.55;
+  --leading-small: 1.5;
+  --leading-tight: 1.3;
+  --leading-lede: 1.4;
+
+  /* Type: tracking */
+  --tracking-h1: -0.02em;
+  --tracking-h2: -0.015em;
+  --tracking-tight: -0.005em;
+  --tracking-small: 0.01em;
+
+  /* Type: system monospace stack (no download) */
+  --font-mono:
+    ui-monospace, 'Cascadia Code', 'SF Mono', 'Menlo', 'Consolas', monospace;
+
+  /* Shape */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+  --border: 1px solid var(--line);
+  --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 60%);
+
+  /* Layers */
+  --z-grain: 0;
+  --z-content: 10;
+  --z-nowbar: 20;
+  --z-list: 30;
+
+  /* Motion: easings */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-standard: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017 19.4%,
+    1.067,
+    1.09 24.6%,
+    1.093 26.4%,
+    1.084 28.6%,
+    1.019 37.3%,
+    0.997 43.5%,
+    0.991 50.6%,
+    1.001 72.6%,
+    1
+  );
+
+  /* Motion: durations */
+  --dur-fast: 150ms;
+  --dur-base: 280ms;
+  --dur-slow: 400ms;
+  --dur-spring: 450ms;
+  --dur-exit: 200ms;
+
+  /* Motion: section entrance timings */
+  --entrance-intro-delay: 100ms;
+  --entrance-intro-dur: 300ms;
+  --entrance-item-delay: 200ms;
+  --entrance-item-step: 60ms;
+  --entrance-item-dur: 200ms;
+
+  /* Focus ring */
+  --ring-width: 2px;
+  --ring-offset: 3px;
+}
+
+/*
+ * 860px is the site's single breakpoint (phone below, desktop from it).
+ * Custom properties cannot be used inside media queries, so the literal is
+ * written here once and the CSS lint only allows this exact value.
+ */
+@media (min-width: 860px) {
+  :root {
+    --gutter: 2rem;
+    --nowbar-gap: 1.5rem;
+  }
+}

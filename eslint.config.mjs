@@ -10,6 +10,7 @@ const ignores = globalIgnores([
   '!src/',
   '!tests/',
   '!e2e/',
+  '!scripts/',
   'next-env.d.ts',
 ]);
 

@@ -72,6 +72,9 @@ importers:
       stylelint-config-standard:
         specifier: 41.1.0
         version: 41.1.0(stylelint@18.2.0)
+      stylelint-high-performance-animation:
+        specifier: 2.1.0
+        version: 2.1.0(stylelint@18.2.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -3494,6 +3497,11 @@ packages:
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       stylelint: ^18.0.0
+
+  stylelint-high-performance-animation@2.1.0:
+    resolution: {integrity: sha512-VmWdi9ImcvwO45ub+rvrayYTnTdz582QTmFs+B0vG/JUtFwCnXQzhE/tQmdlnl9bL6r/ZNctSN/nytpHbncehA==}
+    peerDependencies:
+      stylelint: ^17.0.0 || ^18.0.0
 
   stylelint@18.2.0:
     resolution: {integrity: sha512-QTXlfi4m+jnei3ZgWOk4NqtLdCXEGNaM8MYAu9mCx+f+WrXJXL6qZiM9mA/GU8ZFZLZry/8vxFwPJTBVcy5MfQ==}
@@ -7421,6 +7429,11 @@ snapshots:
     dependencies:
       stylelint: 18.2.0
       stylelint-config-recommended: 19.1.0(stylelint@18.2.0)
+
+  stylelint-high-performance-animation@2.1.0(stylelint@18.2.0):
+    dependencies:
+      postcss-value-parser: 4.2.0
+      stylelint: 18.2.0
 
   stylelint@18.2.0:
     dependencies:

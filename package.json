@@ -7,8 +7,9 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "fonts": "node --env-file-if-exists=.env.local scripts/fetch-fonts.mts",
+    "dev": "node --env-file-if-exists=.env.local scripts/fetch-fonts.mts && next dev",
+    "build": "node --env-file-if-exists=.env.local scripts/fetch-fonts.mts && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
@@ -43,6 +44,7 @@
     "prettier": "3.10.2",
     "stylelint": "18.2.0",
     "stylelint-config-standard": "41.1.0",
+    "stylelint-high-performance-animation": "2.1.0",
     "typescript": "~6.0.3",
     "vite": "8.4.1",
     "vite-tsconfig-paths": "6.1.1",
