@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { Stall } from '@/components/Stall/Stall';
 import { Footer } from '@/components/Footer/Footer';
 import { LocaleSwitch } from '@/components/LocaleSwitch/LocaleSwitch';
 import { routing } from '@/i18n/routing';
@@ -50,6 +51,7 @@ export default async function RootLayout({
             <LocaleSwitch />
           </header>
           {children}
+          <Stall />
           <Footer />
         </NextIntlClientProvider>
       </body>
