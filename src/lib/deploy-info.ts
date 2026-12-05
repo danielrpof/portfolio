@@ -21,7 +21,7 @@ export function getDeployInfo(
     !sha ||
     !SHA_PATTERN.test(sha)
   ) {
-    return { kind: "local" };
+    return { kind: 'local' };
   }
   return {
     kind,
@@ -36,3 +36,5 @@ export function footerMessageKey<I extends DeployInfo>(
 ): I['kind'] & DeployKind {
   return info.kind;
 }
+
+export const brokenType: number = 'x';
