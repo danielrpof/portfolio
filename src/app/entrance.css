@@ -1,0 +1,47 @@
+/*
+ * Section entrances. Global and attribute-driven because CSS Modules hash class
+ * names. The hidden pre-entrance state only exists while the inline gate has set
+ * data-motion on <html> and a section has not been marked data-seen; without
+ * the gate (reduced motion, no script, failsafe fired) everything is visible.
+ * Only transform and opacity move. Timings come from tokens.css.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-entrance-heading] {
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      opacity var(--dur-slow) var(--ease-out);
+  }
+
+  [data-entrance-intro] {
+    transition:
+      transform var(--entrance-intro-dur) var(--ease-out)
+        var(--entrance-intro-delay),
+      opacity var(--entrance-intro-dur) var(--ease-out)
+        var(--entrance-intro-delay);
+  }
+
+  [data-entrance-item] {
+    transition:
+      transform var(--entrance-item-dur) var(--ease-out)
+        calc(
+          var(--entrance-item-delay) + var(--entrance-item-step) *
+            min(var(--i, 0), 3)
+        ),
+      opacity var(--entrance-item-dur) var(--ease-out)
+        calc(
+          var(--entrance-item-delay) + var(--entrance-item-step) *
+            min(var(--i, 0), 3)
+        );
+  }
+
+  html[data-motion] [data-entrance]:not([data-seen]) [data-entrance-heading] {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+
+  html[data-motion] [data-entrance]:not([data-seen]) [data-entrance-intro],
+  html[data-motion] [data-entrance]:not([data-seen]) [data-entrance-item] {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}

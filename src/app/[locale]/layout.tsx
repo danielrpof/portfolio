@@ -3,11 +3,14 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { chillax, satoshi } from '@/app/fonts';
+import { EntranceEffects } from '@/components/EntranceEffects/EntranceEffects';
 import { Footer } from '@/components/Footer/Footer';
 import { TopBar } from '@/components/TopBar/TopBar';
 import { routing } from '@/i18n/routing';
+import { MOTION_GATE } from '@/lib/motion-gate';
 import { siteConfig } from '@/lib/site-config';
 import '../globals.css';
+import '../entrance.css';
 
 // Every page is statically generated: any request-time API used under this
 // layout (headers, cookies, ...) must fail the build rather than go dynamic.
@@ -51,7 +54,12 @@ export default async function RootLayout({
       lang={locale}
       data-scroll-behavior="smooth"
       className={`${chillax.variable} ${satoshi.variable}`}
+      // The inline gate sets data-motion on <html> before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_GATE }} />
+      </head>
       <body>
         {/* Only the namespaces client components need, to keep the payload small. */}
         <NextIntlClientProvider
@@ -63,6 +71,7 @@ export default async function RootLayout({
             <Footer />
           </div>
         </NextIntlClientProvider>
+        <EntranceEffects />
       </body>
     </html>
   );
