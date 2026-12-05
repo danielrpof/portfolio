@@ -14,9 +14,24 @@ export default function proxy(request: NextRequest) {
   // The proxy reads the locale preference and never writes it; only the locale
   // switch does. This also covers the invalid-cookie rewrite.
   response.headers.delete('set-cookie');
+  // The result depends on the cookie and Accept-Language, so a shared cache must
+  // never store it and replay one visitor's locale to everyone.
+  const vary = new Set(
+    (response.headers.get('vary') ?? '')
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean),
+  );
+  vary.add('Cookie');
+  vary.add('Accept-Language');
+  response.headers.set('vary', [...vary].join(', '));
+  response.headers.set('cache-control', 'private, no-store');
   return response;
 }
 
+// Exclusions end at a path segment boundary, so `/apiary` still gets locale routing.
 export const config = {
-  matcher: ['/((?!en(?:/|$)|es(?:/|$)|api|_next|_vercel|.*\\..*).*)'],
+  matcher: [
+    '/((?!en(?:/|$)|es(?:/|$)|api(?:/|$)|_next/|_vercel(?:/|$)|.*\\..*).*)',
+  ],
 };

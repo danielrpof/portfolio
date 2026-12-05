@@ -1,7 +1,9 @@
 // Lighthouse gates for /en and /es: mobile preset, median of 3 runs, run against
-// `pnpm start` on the production build. Performance and Accessibility must stay at
-// 0.95 or above on both URLs. Best Practices and SEO only warn (the pre-launch
-// noindex fails the SEO crawlability audit by design).
+// `pnpm start` on the production build. Performance must stay at 0.95 or above on
+// both URLs. Accessibility must be a perfect 1: Lighthouse rounds category scores
+// to two decimals, so at 0.95 a single failing audit such as color-contrast
+// (0.9545 rounds to 0.95) would still pass. Best Practices and SEO only warn (the
+// pre-launch noindex fails the SEO crawlability audit by design).
 //
 // Budget baseline, measured 2026-12-04.
 // Source: GitHub Actions runner (ubuntu-latest), CI run
@@ -28,7 +30,7 @@ module.exports = {
       aggregationMethod: 'median',
       assertions: {
         'categories:performance': ['error', { minScore: 0.95 }],
-        'categories:accessibility': ['error', { minScore: 0.95 }],
+        'categories:accessibility': ['error', { minScore: 1 }],
         'categories:best-practices': ['warn', { minScore: 0.9 }],
         'categories:seo': ['warn', { minScore: 0.9 }],
         'cumulative-layout-shift': ['error', { maxNumericValue: 0.05 }],
