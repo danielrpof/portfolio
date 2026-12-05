@@ -20,19 +20,31 @@ describe('proxy matcher', () => {
     },
   );
 
-  it.each(['/favicon.ico', '/_next/static/a.js', '/api/contact'])(
-    'does not match %s',
-    (path) => {
-      expect(matches(path)).toBe(false);
-    },
-  );
+  it.each([
+    '/favicon.ico',
+    '/_next/static/a.js',
+    '/api',
+    '/api/contact',
+    '/_vercel',
+    '/_vercel/insights/view',
+  ])('does not match %s', (path) => {
+    expect(matches(path)).toBe(false);
+  });
 
-  it.each(['/', '/english', '/en-US', '/fr', '/case-study'])(
-    'matches %s',
-    (path) => {
-      expect(matches(path)).toBe(true);
-    },
-  );
+  // The exclusions stop at a path segment boundary, so routes that only share a
+  // prefix with them still get locale routing.
+  it.each([
+    '/',
+    '/english',
+    '/en-US',
+    '/fr',
+    '/case-study',
+    '/apiary',
+    '/api-design',
+    '/_vercelx',
+  ])('matches %s', (path) => {
+    expect(matches(path)).toBe(true);
+  });
 });
 
 function run(path: string, headers: Record<string, string> = {}) {
@@ -98,6 +110,27 @@ describe('proxy handler', () => {
       const { response } = run(path, { ...headers });
       expect([307, 308]).toContain(response.status);
       expect(response.headers.get('set-cookie')).toBeNull();
+    },
+  );
+
+  // The redirect target depends on the cookie and Accept-Language, so no shared
+  // cache may store it and replay one visitor's locale to everyone.
+  it.each([
+    ['/', {}],
+    ['/', { 'accept-language': 'es' }],
+    ['/case-study', { cookie: 'NEXT_LOCALE=es' }],
+  ] as const)(
+    'marks the %s redirect with %j as uncacheable',
+    (path, headers) => {
+      const { response } = run(path, { ...headers });
+      const vary = (response.headers.get('vary') ?? '')
+        .toLowerCase()
+        .split(',')
+        .map((v) => v.trim());
+      expect(vary).toEqual(
+        expect.arrayContaining(['cookie', 'accept-language']),
+      );
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
     },
   );
 });
