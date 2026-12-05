@@ -1,13 +1,48 @@
 {
-  "HomePage": {
-    "title": "Daniel Restrepo, full stack developer.",
-    "status": "Site in progress.",
+  "Hero": {
+    "name": "Daniel Restrepo",
+    "pitch": "Full stack developer who ships whole products.",
     "github": "GitHub",
     "linkedin": "LinkedIn",
     "linksLabel": "Profiles"
   },
   "Metadata": {
     "title": "Daniel Restrepo · Full stack developer"
+  },
+  "TopBar": {
+    "wordmark": "Daniel Restrepo",
+    "sectionsLabel": "Sections",
+    "cv": "CV",
+    "cvHint": "(PDF, opens in a new tab)"
+  },
+  "Tracklist": {
+    "label": "Contents"
+  },
+  "Sections": {
+    "dropTracker": {
+      "title": "Drop-tracker",
+      "intro": "Get a Discord message the moment an artist you follow releases something, including guest features and deluxe additions that streaming apps skip."
+    },
+    "howIWork": {
+      "title": "How I work",
+      "intro": "Every change goes through a pull request, CI checks block the merge, and big decisions are written down as design records."
+    },
+    "otherProjects": {
+      "title": "Other projects",
+      "intro": "Go automation runner: a containerized API that runs predefined server jobs behind API-key authentication."
+    },
+    "skills": {
+      "title": "Skills",
+      "intro": "The tools I use most, each linked to where it shows up in my code."
+    },
+    "about": {
+      "title": "About",
+      "intro": "Software engineering student in my 8th semester, based in Medellín, Colombia, and open to remote work."
+    },
+    "contact": {
+      "title": "Contact",
+      "intro": "Send me a message, or reach me on LinkedIn or GitHub."
+    }
   },
   "LocaleSwitch": {
     "label": "Language",

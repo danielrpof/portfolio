@@ -22,6 +22,8 @@ describe('proxy matcher', () => {
 
   it.each([
     '/favicon.ico',
+    '/cv/daniel-restrepo-cv-en.pdf',
+    '/cv/daniel-restrepo-cv-es.pdf',
     '/_next/static/a.js',
     '/api',
     '/api/contact',

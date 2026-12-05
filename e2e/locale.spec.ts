@@ -103,7 +103,7 @@ for (const locale of locales) {
       await page.goto(`/${locale}`);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-        messages[locale].HomePage.title,
+        messages[locale].Hero.name,
       );
     });
 

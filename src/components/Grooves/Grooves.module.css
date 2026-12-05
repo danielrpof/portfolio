@@ -1,0 +1,12 @@
+/* The SVG clips its own rings, so the hero frame needs no overflow clipping and
+   no focus ring inside it is ever cut off. */
+.grooves {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  color: var(--hi);
+  z-index: -1;
+  pointer-events: none;
+}

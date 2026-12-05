@@ -1,34 +1,24 @@
 .main {
-  box-sizing: border-box;
-  max-inline-size: 40rem;
-  margin-inline: auto;
-  padding: 4rem 1.5rem;
+  display: block;
+}
+
+/* 92px is the top bar height, expressed in tokens. */
+.heroFrame {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  min-block-size: calc(100svh - (var(--hit) + 2 * var(--space-lg)));
+  padding-block-end: var(--space-2xl);
 }
 
-.title {
-  margin: 0;
-  font-size: 2rem;
-  line-height: 1.2;
-}
-
-.status {
-  margin: 0;
-}
-
-.links {
+.frameInner {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  flex-direction: column;
+  flex: 1;
+  inline-size: 100%;
 }
 
-.link {
-  display: inline-block;
-  min-block-size: 1.5rem;
-  line-height: 1.5rem;
+.heroEnd {
+  block-size: 0;
 }

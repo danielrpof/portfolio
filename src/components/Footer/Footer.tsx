@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { footerMessageKey, getDeployInfo } from '@/lib/deploy-info';
 import { siteConfig } from '@/lib/site-config';
+import styles from './Footer.module.css';
 
 // Read at build time during prerender; not a request-time API, so the static
 // guard on the locale layout stays satisfied.
@@ -15,7 +16,7 @@ export async function Footer() {
   );
 
   return (
-    <footer>
+    <footer className={`wrap ${styles.footer}`}>
       <p>
         {info.kind === 'local'
           ? t('local')

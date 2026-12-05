@@ -4,7 +4,7 @@ import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { chillax, satoshi } from '@/app/fonts';
 import { Footer } from '@/components/Footer/Footer';
-import { LocaleSwitch } from '@/components/LocaleSwitch/LocaleSwitch';
+import { TopBar } from '@/components/TopBar/TopBar';
 import { routing } from '@/i18n/routing';
 import { siteConfig } from '@/lib/site-config';
 import '../globals.css';
@@ -58,9 +58,7 @@ export default async function RootLayout({
           messages={{ LocaleSwitch: messages.LocaleSwitch }}
         >
           <div className="shell">
-            <header>
-              <LocaleSwitch />
-            </header>
+            <TopBar locale={locale} />
             {children}
             <Footer />
           </div>

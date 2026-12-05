@@ -1,0 +1,38 @@
+.footer {
+  border-block-start: var(--border);
+  padding-block: var(--space-2xl);
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.footer a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* Instant colour change only: an inline link cannot take a transform. */
+.footer a:active {
+  color: var(--head);
+}
+
+.footer code {
+  font-family: var(--font-mono);
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+/* On pages with the Now viewing bar, keep the last line clear of it. */
+body:has([data-nowbar]) .footer {
+  padding-block-end: calc(
+    var(--space-2xl) + var(--nowbar-h) + var(--nowbar-gap) +
+      env(safe-area-inset-bottom)
+  );
+}
+
+@media (hover: hover) {
+  .footer a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
