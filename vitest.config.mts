@@ -11,6 +11,8 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     exclude: ['e2e/**', 'node_modules/**'],
+    // jsdom stubs for IntersectionObserver, ResizeObserver, matchMedia and rAF.
+    setupFiles: ['tests/setup.ts'],
     // next-intl deep-imports next/server and next/navigation without file
     // extensions, which Node's ESM resolver rejects; Vite must process it.
     server: { deps: { inline: ['next-intl'] } },
