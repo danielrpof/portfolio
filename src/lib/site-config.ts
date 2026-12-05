@@ -11,7 +11,7 @@ export type SiteConfig = {
 
 export const siteConfig = {
   repoUrl: 'https://github.com/danielrpof/portfolio',
-  launched: false,
+  launched: true,
   social: {
     github: 'https://github.com/danielrpof',
     linkedin: 'https://www.linkedin.com/in/daniel-restrepo-f',

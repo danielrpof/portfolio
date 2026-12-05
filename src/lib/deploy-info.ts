@@ -25,7 +25,7 @@ export function getDeployInfo(
   }
   return {
     kind,
-    shortSha: sha.slice(0, 8),
+    shortSha: sha.slice(0, 7),
     commitUrl: `${repoUrl}/commit/${sha}`,
   };
 }
