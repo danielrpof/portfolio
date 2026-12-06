@@ -10,6 +10,7 @@
     "title": "Daniel Restrepo · Full stack developer"
   },
   "TopBar": {
+    "skipToContent": "Skip to content",
     "wordmark": "Daniel Restrepo",
     "sectionsLabel": "Sections",
     "cv": "CV",

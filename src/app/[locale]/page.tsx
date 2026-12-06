@@ -10,7 +10,7 @@ export default async function HomePage() {
   const s = await getTranslations('Sections');
 
   return (
-    <main className={styles.main}>
+    <main id="main" className={styles.main}>
       <div className={styles.heroFrame}>
         <Grooves />
         <div className={`wrap ${styles.frameInner}`}>

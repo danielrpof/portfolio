@@ -1,4 +1,10 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
@@ -285,6 +291,45 @@ describe('NowViewingBarClient', () => {
 
     expect(getButton().getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(outside);
+  });
+
+  it('closes when focus leaves with no related target and no press inside', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    scrollTo(sectionOnLine(3));
+    await user.click(getButton());
+
+    // Tab to the browser chrome, or the window losing focus.
+    act(() => {
+      fireEvent.focusOut(screen.getByRole('link', { name: /Skills/ }), {
+        relatedTarget: null,
+      });
+    });
+
+    expect(getButton().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('lets the button close the list when its press blurs the row with no related target', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    scrollTo(sectionOnLine(3));
+    await user.click(getButton());
+    expect(getButton().getAttribute('aria-expanded')).toBe('true');
+
+    // Safari and Firefox on macOS: the button takes no focus, so pressing it
+    // blurs the focused row with a null relatedTarget before the click.
+    act(() => {
+      fireEvent.pointerDown(getButton());
+      fireEvent.focusOut(screen.getByRole('link', { name: /Skills/ }), {
+        relatedTarget: null,
+      });
+    });
+    expect(getButton().getAttribute('aria-expanded')).toBe('true');
+
+    act(() => {
+      fireEvent.click(getButton());
+    });
+    expect(getButton().getAttribute('aria-expanded')).toBe('false');
   });
 
   it('keeps the list open while focus moves between rows', async () => {

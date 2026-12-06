@@ -58,6 +58,7 @@ function expectedStops(locale: (typeof locales)[number], desktop: boolean) {
   });
 
   return [
+    link(m.TopBar.skipToContent, '#main'),
     link(m.TopBar.wordmark, home),
     ...(desktop
       ? sections.map(({ id, key }) =>
@@ -135,8 +136,8 @@ for (const locale of locales) {
     }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(`/${locale}`);
-      // 1 wordmark + 6 section links + other locale + CV + 2 profiles + 6 tracklist.
-      expect(await walk(page, locale, true)).toBe(17);
+      // Skip link + wordmark + 6 section links + other locale + CV + 2 profiles + 6 tracklist.
+      expect(await walk(page, locale, true)).toBe(18);
     });
 
     test('Tab visits the phone stops in order at 390px and never the hidden section links', async ({
@@ -144,8 +145,31 @@ for (const locale of locales) {
     }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/${locale}`);
-      // 1 wordmark + other locale + CV + 2 profiles + 6 tracklist.
-      expect(await walk(page, locale, false)).toBe(11);
+      // Skip link + wordmark + other locale + CV + 2 profiles + 6 tracklist.
+      expect(await walk(page, locale, false)).toBe(12);
+    });
+
+    test('the skip link is the first stop, appears on focus, and moves the next Tab into main', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/${locale}`);
+      const skip = page.getByRole('link', { name: m.TopBar.skipToContent });
+      await page.keyboard.press('Tab');
+      await expect(skip).toBeFocused();
+      await expectRing(skip);
+      const box = await skip.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/#main$/);
+      await page.keyboard.press('Tab');
+      const inMain = await page.evaluate(
+        () => !!document.activeElement?.closest('main#main'),
+      );
+      expect(inMain).toBe(true);
+      await expect(skip).not.toBeFocused();
+      expect((await skip.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
     });
 
     test('after the last Tracklist link focus reaches the footer link or leaves the content', async ({

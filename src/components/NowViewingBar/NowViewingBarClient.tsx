@@ -235,9 +235,28 @@ export function NowViewingBarClient({ prefix, listLabel, items }: Props) {
     closeList();
   };
 
+  // A press inside the root can blur the focused row with a null
+  // `relatedTarget` (Safari and Firefox on macOS do not focus a button on
+  // click, and the list padding is not focusable). That blur must not close
+  // the list, or the button's own click would reopen it. The flag lasts only
+  // for the press that set it.
+  const pressInside = useRef(false);
+  const pressTimer = useRef(0);
+
+  useEffect(() => () => window.clearTimeout(pressTimer.current), []);
+
+  const onPointerDown = () => {
+    pressInside.current = true;
+    window.clearTimeout(pressTimer.current);
+    pressTimer.current = window.setTimeout(() => {
+      pressInside.current = false;
+    }, 0);
+  };
+
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!open || pressInside.current) return;
     const next = event.relatedTarget;
-    if (open && !(next instanceof Node && rootRef.current?.contains(next))) {
+    if (!(next instanceof Node && rootRef.current?.contains(next))) {
       closeList();
     }
   };
@@ -268,6 +287,7 @@ export function NowViewingBarClient({ prefix, listLabel, items }: Props) {
       data-nowbar
       className={styles.root}
       onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
       onBlur={onBlur}
     >
       <div

@@ -88,6 +88,34 @@ a:active {
   outline-offset: var(--ring-offset);
 }
 
+/* Skip link: off screen until it has focus, then a pill over the top bar. */
+.skipLink {
+  position: absolute;
+  inset-block-start: var(--space-sm);
+  inset-inline-start: var(--space-sm);
+  z-index: var(--z-list);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hit);
+  padding-inline: var(--space-md);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-small);
+}
+
+.skipLink:not(:focus) {
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 /* One fixed noise tile behind everything; .shell sits above it. */
 body::before {
   content: '';

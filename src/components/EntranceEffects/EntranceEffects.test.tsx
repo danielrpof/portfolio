@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SectionShell } from '@/components/SectionShell/SectionShell';
@@ -114,6 +114,45 @@ describe('EntranceEffects with the motion gate on', () => {
     expect(html().hasAttribute('data-motion-ready')).toBe(false);
   });
 
+  it('observes masks that a later navigation adds, once each', async () => {
+    html().setAttribute('data-motion', '');
+    renderPage();
+    const [observer] = globalThis.__io.instances;
+    expect(observer.observed.size).toBe(3);
+
+    const later = render(
+      <SectionShell id="contact" title="Contact" intro="Four" />,
+    );
+    const [added] = Array.from(
+      later.container.querySelectorAll('[data-entrance-mask]'),
+    );
+
+    await waitFor(() => expect(observer.observed.has(added)).toBe(true));
+    expect(observer.observed.size).toBe(4);
+    expect(globalThis.__io.instances).toHaveLength(1);
+
+    // A seen mask is not picked up again by a later mutation.
+    globalThis.__io.trigger([{ target: added, isIntersecting: true }]);
+    document.body.append(document.createElement('div'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(observer.observed.has(added)).toBe(false);
+  });
+
+  it('stops observing masks once a page has unmounted', async () => {
+    html().setAttribute('data-motion', '');
+    renderPage();
+    const [observer] = globalThis.__io.instances;
+    const later = render(
+      <SectionShell id="contact" title="Contact" intro="Four" />,
+    );
+    await waitFor(() => expect(observer.observed.size).toBe(4));
+
+    later.unmount();
+    document.body.append(document.createElement('div'));
+
+    await waitFor(() => expect(observer.observed.size).toBe(3));
+  });
+
   it('disconnects the observer on unmount', () => {
     html().setAttribute('data-motion', '');
     const { unmount } = renderPage();
@@ -141,6 +180,53 @@ describe('registry anchor focus', () => {
       expect(document.activeElement).toBe(
         document.getElementById('skills-title'),
       ),
+    );
+  });
+
+  it.each([
+    ['ctrl', { ctrlKey: true }],
+    ['meta', { metaKey: true }],
+    ['shift', { shiftKey: true }],
+    ['alt', { altKey: true }],
+    ['a non-primary button', { button: 1 }],
+  ])('leaves focus alone for a %s click', async (_name, init) => {
+    renderPage();
+    const anchor =
+      document.querySelector<HTMLAnchorElement>('a[href="#skills"]')!;
+
+    fireEvent.click(anchor, init);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(document.activeElement).not.toBe(
+      document.getElementById('skills-title'),
+    );
+  });
+
+  it('leaves focus alone when the click was default-prevented', async () => {
+    renderPage();
+    const anchor =
+      document.querySelector<HTMLAnchorElement>('a[href="#skills"]')!;
+    anchor.addEventListener('click', (event) => event.preventDefault());
+
+    fireEvent.click(anchor);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(document.activeElement).not.toBe(
+      document.getElementById('skills-title'),
+    );
+  });
+
+  it('leaves focus alone for a link that opens in another tab', async () => {
+    renderPage();
+    const anchor =
+      document.querySelector<HTMLAnchorElement>('a[href="#skills"]')!;
+    anchor.target = '_blank';
+
+    fireEvent.click(anchor);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(document.activeElement).not.toBe(
+      document.getElementById('skills-title'),
     );
   });
 
