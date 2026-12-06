@@ -9,6 +9,7 @@ import { TopBar } from '@/components/TopBar/TopBar';
 import { routing } from '@/i18n/routing';
 import { MOTION_GATE } from '@/lib/motion-gate';
 import { siteConfig } from '@/lib/site-config';
+import { THEME_COLOR } from '@/lib/theme-color';
 import '../globals.css';
 import '../entrance.css';
 
@@ -21,6 +22,7 @@ export const dynamicParams = false;
 export const viewport: Viewport = {
   viewportFit: 'cover',
   colorScheme: 'dark',
+  themeColor: THEME_COLOR,
 };
 
 export function generateStaticParams() {
@@ -49,6 +51,7 @@ export default async function RootLayout({
   if (!hasLocale(routing.locales, locale)) notFound();
 
   const messages = await getMessages();
+  const t = await getTranslations({ locale, namespace: 'TopBar' });
 
   return (
     <html
@@ -62,6 +65,10 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: MOTION_GATE }} />
       </head>
       <body>
+        {/* First focusable element on every page: jumps past the top bar. */}
+        <a href="#main" className="skipLink">
+          {t('skipToContent')}
+        </a>
         {/* Only the namespaces client components need, to keep the payload small. */}
         <NextIntlClientProvider
           messages={{ LocaleSwitch: messages.LocaleSwitch }}

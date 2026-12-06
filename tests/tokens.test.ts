@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { THEME_COLOR } from '../src/lib/theme-color';
 import { parseCss } from './css-parse';
 
 const tokensPath = new URL('../src/app/tokens.css', import.meta.url);
@@ -47,6 +48,10 @@ describe('palette tokens', () => {
     for (const prop of Object.keys(palette)) {
       expect(declarations(prop), prop).toHaveLength(1);
     }
+  });
+
+  it('gives the browser UI the --bg colour', () => {
+    expect(THEME_COLOR.toLowerCase()).toBe(single('--bg').toLowerCase());
   });
 
   it('is dark only, with no theme toggle', () => {
