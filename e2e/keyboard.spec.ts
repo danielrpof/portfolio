@@ -175,3 +175,102 @@ for (const locale of locales) {
     });
   });
 }
+
+// The Now viewing bar: hidden over the Hero, then the last Tab stop on the page.
+for (const locale of locales) {
+  test.describe(`/${locale} keyboard with the Now viewing bar`, () => {
+    const m = messages[locale];
+    const insideBar = (page: Page) =>
+      page.evaluate(() => !!document.activeElement?.closest('[data-nowbar]'));
+    const barButton = (page: Page) =>
+      page.getByRole('button', {
+        name: new RegExp(`^${m.NowViewing.prefix}`),
+      });
+
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('a full Tab walk over the Hero never reaches the bar', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      for (let i = 0; i < 25; i += 1) {
+        await page.keyboard.press('Tab');
+        expect(await insideBar(page), `stop ${i + 1}`).toBe(false);
+      }
+    });
+
+    // Focusing a Tracklist link scrolls the page back to the Hero, which hides
+    // the bar, so a keyboard user reaches it from content further down. A click
+    // on page text sets the same starting point for sequential focus.
+    async function startAfter(page: Page, id: (typeof sections)[number]['id']) {
+      await page.evaluate((target) => {
+        const top = document
+          .getElementById(target)!
+          .getBoundingClientRect().top;
+        window.scrollTo({
+          top: top + window.scrollY - window.innerHeight * 0.45 + 2,
+          behavior: 'instant',
+        });
+      }, id);
+      await expect(barButton(page)).toBeVisible();
+      await page.locator(`#${id} [data-entrance-intro]`).click();
+    }
+
+    test('the bar button is the last stop after the page content, shows the ring, and its closed list is skipped', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await startAfter(page, sections[0].id);
+      const control = barButton(page);
+
+      await page.keyboard.press('Tab');
+      // The footer link exists only on deploy builds.
+      if (
+        await page.evaluate(() => !!document.activeElement?.closest('footer'))
+      ) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(control).toBeFocused();
+      await expectRing(control);
+
+      await page.keyboard.press('Tab');
+      expect(
+        await page.evaluate(
+          () => !!document.activeElement?.closest('[data-nowbar] ol'),
+        ),
+      ).toBe(false);
+    });
+
+    test('Enter opens the list on the current row, Tab walks the rows, and leaving closes it', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await startAfter(page, sections[0].id);
+      const control = barButton(page);
+      await page.keyboard.press('Tab');
+      if (
+        await page.evaluate(() => !!document.activeElement?.closest('footer'))
+      ) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(control).toBeFocused();
+
+      await page.keyboard.press('Enter');
+      await expect(control).toHaveAttribute('aria-expanded', 'true');
+      const rows = page.locator('[data-nowbar] ol a');
+      await expect(rows.nth(0)).toBeFocused();
+      await expect(rows.nth(0)).toHaveAttribute('aria-current', 'location');
+
+      for (let i = 1; i < sections.length; i += 1) {
+        await page.keyboard.press('Tab');
+        await expect(rows.nth(i)).toBeFocused();
+        await expectRing(rows.nth(i));
+      }
+
+      await page.keyboard.press('Tab');
+      await expect(control).toHaveAttribute('aria-expanded', 'false');
+      await expect(control).not.toBeFocused();
+      expect(await insideBar(page)).toBe(false);
+    });
+  });
+}

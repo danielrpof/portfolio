@@ -24,7 +24,7 @@ export async function Footer() {
               shortSha: info.shortSha,
               sha: (chunks) => (
                 <a href={info.commitUrl}>
-                  <code>{chunks}</code>
+                  <code translate="no">{chunks}</code>
                 </a>
               ),
             })}

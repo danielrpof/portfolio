@@ -10,6 +10,14 @@ html {
   background: var(--bg);
 }
 
+/* Keyboard focus and anchor jumps never land under the Now viewing bar. */
+html:has([data-nowbar]) {
+  scroll-padding-bottom: calc(
+    var(--nowbar-h) + var(--nowbar-gap) + var(--space-md) +
+      env(safe-area-inset-bottom)
+  );
+}
+
 body {
   margin: 0;
   color: var(--text);
@@ -57,6 +65,14 @@ a {
   text-underline-offset: 3px;
 }
 
+/* No double-tap-zoom delay on controls, and a quiet themed tap flash instead
+   of the platform grey (it is the only press feedback under reduced motion). */
+a,
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--hi) 20%, transparent);
+}
+
 @media (hover: hover) {
   a:hover {
     text-decoration-thickness: 2px;
@@ -91,7 +107,10 @@ body::before {
 .wrap {
   max-inline-size: var(--wrap-max);
   margin-inline: auto;
-  padding-inline: var(--gutter);
+
+  /* Clear of a notch in landscape; zero insets leave the plain gutter. */
+  padding-inline: max(var(--gutter), env(safe-area-inset-left))
+    max(var(--gutter), env(safe-area-inset-right));
 }
 
 .srOnly {

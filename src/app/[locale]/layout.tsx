@@ -42,6 +42,7 @@ export async function generateMetadata({
 
 export default async function RootLayout({
   children,
+  nowbar,
   params,
 }: LayoutProps<'/[locale]'>) {
   const { locale } = await params;
@@ -70,6 +71,7 @@ export default async function RootLayout({
             {children}
             <Footer />
           </div>
+          {nowbar}
         </NextIntlClientProvider>
         <EntranceEffects />
       </body>
