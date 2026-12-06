@@ -8,14 +8,20 @@ export async function HeroSlot() {
 
   return (
     <div className={styles.hero}>
-      <h1 className={styles.name}>{t('name')}</h1>
+      <h1 className={styles.name} translate="no">
+        {t('name')}
+      </h1>
       <p className={styles.lede}>{t('pitch')}</p>
       <ul className={styles.links} aria-label={t('linksLabel')}>
         <li>
-          <a href={siteConfig.social.github}>{t('github')}</a>
+          <a href={siteConfig.social.github} translate="no">
+            {t('github')}
+          </a>
         </li>
         <li>
-          <a href={siteConfig.social.linkedin}>{t('linkedin')}</a>
+          <a href={siteConfig.social.linkedin} translate="no">
+            {t('linkedin')}
+          </a>
         </li>
       </ul>
     </div>

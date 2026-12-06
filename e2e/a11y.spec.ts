@@ -1,0 +1,148 @@
+import { createRequire } from 'node:module';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+// Axe must audit WCAG A and AA, including the 2.2 AA rules. The non-vacuity
+// tests below prove this list really selects rules and catches violations.
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const locales = ['en', 'es'] as const;
+
+const audit = (page: Page) => new AxeBuilder({ page }).withTags(TAGS).analyze();
+
+const fontsReady = (page: Page) =>
+  page.evaluate(() => document.fonts.ready.then(() => true));
+
+type AxeResults = Awaited<ReturnType<typeof audit>>;
+
+// Rule ids and targets, so a failure names what to fix.
+const describeViolations = (results: AxeResults) =>
+  results.violations.map((violation) => ({
+    id: violation.id,
+    targets: violation.nodes.map((node) => node.target.join(' ')),
+  }));
+
+test.describe('reduced motion: all entrance content is present', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const locale of locales) {
+    test(`axe finds no violations on /${locale}`, async ({ page }) => {
+      await page.goto(`/${locale}`);
+      await fontsReady(page);
+
+      const results = await audit(page);
+
+      expect(describeViolations(results)).toEqual([]);
+      expect(results.passes.length).toBeGreaterThan(0);
+    });
+  }
+});
+
+// The Now viewing bar only exists after the Hero scrolls away, and its list is
+// closed until pressed. Lighthouse never scrolls, so this is the only audit of
+// those states.
+const viewports = [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone', width: 390, height: 844 },
+] as const;
+
+// Scrolls so the top of the first section sits just above the 45% line.
+const scrollFirstSectionPastLine = (page: Page) =>
+  page.evaluate(() => {
+    const first = document.querySelector('section[data-entrance]')!;
+    const top = first.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: top - window.innerHeight * 0.45 + 2,
+      behavior: 'instant',
+    });
+  });
+
+// Axe reads computed colours, so let every running transition and entrance
+// finish before it looks.
+const animationsSettled = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished)).then(
+      () => true,
+    ),
+  );
+
+for (const viewport of viewports) {
+  for (const locale of locales) {
+    test.describe(`bar open on /${locale} at ${viewport.name}`, () => {
+      test.use({
+        viewport: { width: viewport.width, height: viewport.height },
+      });
+
+      test('axe finds no violations with the section list open', async ({
+        page,
+      }) => {
+        await page.goto(`/${locale}`);
+        await fontsReady(page);
+        await scrollFirstSectionPastLine(page);
+
+        const control = page.locator('[data-nowbar] button');
+        await expect(control).toBeVisible();
+        await control.click();
+        await expect(control).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('[data-nowbar] ol')).toHaveCSS(
+          'visibility',
+          'visible',
+        );
+        await animationsSettled(page);
+
+        const results = await audit(page);
+
+        expect(describeViolations(results)).toEqual([]);
+        expect(results.passes.length).toBeGreaterThan(0);
+      });
+    });
+  }
+}
+
+test.describe('the audit cannot pass vacuously', () => {
+  test('a broken fixture is flagged for image-alt and color-contrast', async ({
+    page,
+  }) => {
+    await page.setContent(
+      `<!doctype html>
+<html lang="en">
+  <head><title>Broken fixture</title></head>
+  <body>
+    <main>
+      <img src="x.png">
+      <p style="color: #777777; background: #808080">Grey text on a grey background.</p>
+    </main>
+  </body>
+</html>`,
+    );
+
+    const results = await audit(page);
+    const ids = results.violations.map((violation) => violation.id);
+
+    expect(ids).toContain('image-alt');
+    expect(ids).toContain('color-contrast');
+  });
+
+  test('the wcag22aa tag selects at least one rule', async ({ page }) => {
+    // axe-core is a dependency of @axe-core/playwright, not of this project,
+    // so resolve it from where that package resolves it.
+    const fromAxePlaywright = createRequire(
+      require.resolve('@axe-core/playwright'),
+    );
+    await page.setContent(
+      '<!doctype html><html lang="en"><body></body></html>',
+    );
+    await page.addScriptTag({ path: fromAxePlaywright.resolve('axe-core') });
+
+    const count = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            axe: { getRules: (tags: string[]) => unknown[] };
+          }
+        ).axe.getRules(['wcag22aa']).length,
+    );
+
+    expect(count).toBeGreaterThan(0);
+  });
+});

@@ -1,0 +1,338 @@
+/* The wrapper adds no box of its own; the bar and list are fixed. */
+.root {
+  display: contents;
+}
+
+/* Bar. Hidden by default (the server-rendered state): not painted, not
+   focusable, translated below the viewport. Only transform and opacity ever
+   animate; visibility flips outside any transition. */
+.bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(var(--nowbar-gap) + env(safe-area-inset-bottom));
+  z-index: var(--z-nowbar);
+  inline-size: min(
+    45rem,
+    calc(
+      100% - 2 *
+        max(
+          var(--space-md),
+          env(safe-area-inset-left),
+          env(safe-area-inset-right)
+        )
+    )
+  );
+  block-size: var(--nowbar-h);
+  margin-inline: auto;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(
+    calc(100% + var(--nowbar-gap) + env(safe-area-inset-bottom))
+  );
+}
+
+.bar[data-shown] {
+  visibility: visible;
+}
+
+.bar[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+
+.bar[data-open] {
+  border-color: var(--muted);
+}
+
+.button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: var(--space-sm) var(--space-md);
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Visually hidden below 860px but still part of the accessible name. */
+.prefix {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  font-size: var(--text-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+.name {
+  flex: 1 1 auto;
+  min-inline-size: 14ch;
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.count {
+  font-size: var(--text-small);
+  letter-spacing: var(--tracking-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Phone: the progress line sits on its own row under the label. */
+.progress {
+  position: relative;
+  order: 1;
+  flex: 0 0 100%;
+  min-inline-size: 0;
+}
+
+.track {
+  display: block;
+  block-size: 0.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--line);
+  overflow: hidden;
+}
+
+/* Written from script on every scroll frame. No transition: the fill and knob
+   are a direct readout of the scroll position, also under reduced motion. */
+.fill {
+  display: block;
+  block-size: 100%;
+  background: var(--hi);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.knob {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+  background: var(--hi);
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.button[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+/* Section list. Opaque at every width. */
+.list {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(
+    var(--nowbar-gap) + var(--nowbar-h) + var(--space-sm) +
+      env(safe-area-inset-bottom)
+  );
+  z-index: var(--z-list);
+  inline-size: min(
+    22.5rem,
+    calc(
+      100% - 2 *
+        max(
+          var(--space-md),
+          env(safe-area-inset-left),
+          env(safe-area-inset-right)
+        )
+    )
+  );
+  max-block-size: calc(
+    100svh - var(--nowbar-h) - var(--nowbar-gap) - 2.5rem -
+      env(safe-area-inset-bottom)
+  );
+  margin: 0;
+  margin-inline: auto;
+  padding: var(--space-sm);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  list-style: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--space-sm));
+}
+
+.list[data-shown] {
+  visibility: visible;
+}
+
+.list[data-open] {
+  opacity: 1;
+  transform: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2rem 1fr 0.5rem;
+  align-items: center;
+  gap: var(--space-md);
+  min-block-size: 3rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.rowNumber {
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.rowName {
+  overflow-wrap: anywhere;
+}
+
+.row[aria-current] .rowName {
+  font-weight: 600;
+}
+
+.dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+}
+
+.row[aria-current] .dot {
+  background: var(--hi);
+}
+
+@media (hover: hover) {
+  .bar:hover {
+    border-color: var(--muted);
+  }
+
+  .row:hover {
+    background: var(--bg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition:
+      transform var(--dur-spring) var(--ease-spring),
+      opacity var(--dur-fast);
+  }
+
+  .bar:not([data-visible]) {
+    transition:
+      transform var(--dur-exit) var(--ease-standard),
+      opacity var(--dur-exit) var(--ease-standard);
+  }
+
+  /* Pressed: instant, so no transition while the nudge applies. */
+  .bar[data-visible]:active {
+    transform: translateY(1px);
+    transition: none;
+  }
+
+  .list {
+    transition:
+      transform var(--dur-fast) var(--ease-standard),
+      opacity var(--dur-fast) var(--ease-standard);
+  }
+
+  .list[data-open] {
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out);
+  }
+
+  .row:active {
+    transform: translateY(1px);
+  }
+
+  .name[data-swap] {
+    animation: label-swap var(--dur-base) var(--ease-out);
+  }
+
+  .chevron {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .button[aria-expanded='true'] .chevron {
+    transition-duration: var(--dur-base);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:hover .chevron {
+    transform: translateY(-2px);
+  }
+
+  .button[aria-expanded='true']:hover .chevron {
+    transform: translateY(-2px) rotate(180deg);
+  }
+}
+
+@keyframes label-swap {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-sm));
+  }
+}
+
+@media (min-width: 860px) {
+  .bar {
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .button {
+    flex-wrap: nowrap;
+    padding-block: 0;
+  }
+
+  .prefix {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .name {
+    flex: none;
+  }
+
+  .progress {
+    order: 0;
+    flex: 1 1 0;
+  }
+}

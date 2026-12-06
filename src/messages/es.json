@@ -44,6 +44,14 @@
       "intro": "Envíame un mensaje o escríbeme por LinkedIn o GitHub."
     }
   },
+  "NowViewing": {
+    "prefix": "Ahora viendo",
+    "afterPrefix": ": ",
+    "afterName": ", ",
+    "count": "{current} / {total}",
+    "position": "{current} de {total}",
+    "listLabel": "Secciones"
+  },
   "LocaleSwitch": {
     "label": "Idioma",
     "en": "EN",

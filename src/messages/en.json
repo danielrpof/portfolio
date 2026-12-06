@@ -44,6 +44,14 @@
       "intro": "Send me a message, or reach me on LinkedIn or GitHub."
     }
   },
+  "NowViewing": {
+    "prefix": "Now viewing",
+    "afterPrefix": ": ",
+    "afterName": ", ",
+    "count": "{current} / {total}",
+    "position": "{current} of {total}",
+    "listLabel": "Sections"
+  },
   "LocaleSwitch": {
     "label": "Language",
     "en": "EN",

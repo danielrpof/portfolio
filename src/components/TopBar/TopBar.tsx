@@ -18,7 +18,7 @@ export async function TopBar({ locale }: { locale: Locale }) {
   return (
     <header className={styles.topBar}>
       <div className={`wrap ${styles.inner}`}>
-        <a href={home} className={styles.wordmark}>
+        <a href={home} className={styles.wordmark} translate="no">
           {t('wordmark')}
         </a>
         <nav aria-label={t('sectionsLabel')} className={styles.sections}>
