@@ -67,8 +67,11 @@ function expectedStops(locale: (typeof locales)[number], desktop: boolean) {
       : []),
     link(m.LocaleSwitch[other[locale]], `/${other[locale]}`),
     link(`${m.TopBar.cv} ${m.TopBar.cvHint}`, siteConfig.cv[locale]),
+    link(`${m.Hero.viewCv} ${m.TopBar.cvHint}`, siteConfig.cv[locale]),
+    link(m.Hero.seeDropTracker, `#${sections[0].id}`),
     link(m.Hero.github, siteConfig.social.github),
     link(m.Hero.linkedin, siteConfig.social.linkedin),
+    link(m.Hero.email, 'email'),
     ...sections.map(({ id, key }, i) =>
       link(`${i + 1}${m.Sections[key].title}`, `#${id}`),
     ),
@@ -76,11 +79,21 @@ function expectedStops(locale: (typeof locales)[number], desktop: boolean) {
 }
 
 // Hrefs on the locale switch may carry a hash added on the client; compare the
-// path part only for that one stop.
+// path part only for that one stop. The hero's Email link points at the contact
+// section or, once the build has the address parts, at a mailto: link; either
+// counts as the Email stop. The Tracklist's contact link has a different name,
+// so it keeps its own href.
 function normalise(stop: Stop, locale: (typeof locales)[number]): Stop {
-  return stop.href?.startsWith(`/${other[locale]}`)
-    ? { ...stop, href: `/${other[locale]}` }
-    : stop;
+  if (stop.href?.startsWith(`/${other[locale]}`)) {
+    return { ...stop, href: `/${other[locale]}` };
+  }
+  if (
+    stop.name === messages[locale].Hero.email &&
+    (stop.href === '#contact' || stop.href?.startsWith('mailto:'))
+  ) {
+    return { ...stop, href: 'email' };
+  }
+  return stop;
 }
 
 async function walk(
@@ -136,8 +149,9 @@ for (const locale of locales) {
     }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(`/${locale}`);
-      // Skip link + wordmark + 6 section links + other locale + CV + 2 profiles + 6 tracklist.
-      expect(await walk(page, locale, true)).toBe(18);
+      // Skip link + wordmark + 6 section links + other locale + CV + the hero's
+      // View CV, See drop-tracker, GitHub, LinkedIn and Email + 6 tracklist.
+      expect(await walk(page, locale, true)).toBe(21);
     });
 
     test('Tab visits the phone stops in order at 390px and never the hidden section links', async ({
@@ -145,8 +159,9 @@ for (const locale of locales) {
     }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/${locale}`);
-      // Skip link + wordmark + other locale + CV + 2 profiles + 6 tracklist.
-      expect(await walk(page, locale, false)).toBe(12);
+      // Skip link + wordmark + other locale + CV + the hero's View CV, See
+      // drop-tracker, GitHub, LinkedIn and Email + 6 tracklist.
+      expect(await walk(page, locale, false)).toBe(15);
     });
 
     test('the skip link is the first stop, appears on focus, and moves the next Tab into main', async ({

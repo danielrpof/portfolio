@@ -66,6 +66,13 @@
   --radius-pill: 999px;
   --border: 1px solid var(--line);
   --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 60%);
+  --shadow-raised: 0 30px 60px -20px rgb(0 0 0 / 60%);
+
+  /* Record (cover art) */
+  --record-groove-a: rgb(0 0 0 / 55%);
+  --record-groove-b: rgb(0 0 0 / 35%);
+  --record-sheen-a: color-mix(in srgb, var(--head) 10%, transparent);
+  --record-sheen-b: color-mix(in srgb, var(--head) 7%, transparent);
 
   /* Layers */
   --z-grain: 0;
@@ -108,6 +115,18 @@
   --entrance-item-delay: 200ms;
   --entrance-item-step: 60ms;
   --entrance-item-dur: 200ms;
+
+  /* Motion: hero needle-drop timings (plays once per tab, about 1.5s, the
+     two dot pulses end at 2.3s) */
+  --needle-record-delay: 280ms;
+  --needle-spin-dur: 1100ms;
+  --needle-letter-delay: 500ms;
+  --needle-letter-step: 40ms;
+  --needle-cta-delay: 900ms;
+  --needle-tag-delay: 1000ms;
+  --needle-notif-delay: 1100ms;
+  --needle-pulse-delay: 1500ms;
+  --needle-pulse-dur: 400ms;
 
   /* Focus ring */
   --ring-width: 2px;

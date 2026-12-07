@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Grooves } from '@/components/Grooves/Grooves';
-import { HeroSlot } from '@/components/HeroSlot/HeroSlot';
+import { Hero } from '@/components/Hero/Hero';
 import { SectionShell } from '@/components/SectionShell/SectionShell';
 import { Tracklist } from '@/components/Tracklist/Tracklist';
 import { sections } from '@/lib/sections';
@@ -14,8 +14,7 @@ export default async function HomePage() {
       <div className={styles.heroFrame}>
         <Grooves />
         <div className={`wrap ${styles.frameInner}`}>
-          <HeroSlot />
-          <Tracklist />
+          <Hero tracklist={<Tracklist />} />
         </div>
       </div>
       <div data-hero-end aria-hidden="true" className={styles.heroEnd} />

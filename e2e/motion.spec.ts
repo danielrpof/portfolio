@@ -231,4 +231,30 @@ test.describe('gate order', () => {
       ),
     ).toBe(true);
   });
+
+  // A fresh browser context has no stored play, so this is a first visit. The
+  // drop's attribute must come from the inline gate, not from a script chunk.
+  test('data-needle-drop is present at DOMContentLoaded on a first visit', async ({
+    page,
+  }) => {
+    await page.route(/\/_next\/static\/chunks\/.*\.js(\?.*)?$/, (route) =>
+      route.abort(),
+    );
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        (
+          window as unknown as { __needleDropAtDcl: boolean }
+        ).__needleDropAtDcl =
+          document.documentElement.hasAttribute('data-needle-drop');
+      });
+    });
+    await page.goto('/en');
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { __needleDropAtDcl: boolean })
+            .__needleDropAtDcl,
+      ),
+    ).toBe(true);
+  });
 });

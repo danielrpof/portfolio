@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { needleDropAtDcl, settleNeedleDrop } from './needle-drop-helpers';
 
 // Axe must audit WCAG A and AA, including the 2.2 AA rules. The non-vacuity
 // tests below prove this list really selects rules and catches violations.
@@ -58,13 +59,37 @@ const scrollFirstSectionPastLine = (page: Page) =>
   });
 
 // Axe reads computed colours, so let every running transition and entrance
-// finish before it looks.
+// finish before it looks. An animation cancelled on the way (its trigger went
+// away) rejects `finished`; its element is then at rest, which is what the
+// audit needs, so a cancel counts as settled.
 const animationsSettled = (page: Page) =>
   page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished)).then(
-      () => true,
-    ),
+    Promise.all(
+      document.getAnimations().map((a) => a.finished.catch(() => undefined)),
+    ).then(() => true),
   );
+
+test.describe('motion allowed, after the needle drop settles', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  for (const locale of locales) {
+    test(`axe finds no violations on /${locale}`, async ({ page }) => {
+      // The probe proves the drop really played, so the audit is of the hero
+      // it left behind, not of a hero that was at rest all along.
+      const readAtDcl = await needleDropAtDcl(page);
+      await page.goto(`/${locale}`);
+      expect(await readAtDcl()).toBe(true);
+      await fontsReady(page);
+      await settleNeedleDrop(page);
+      await animationsSettled(page);
+
+      const results = await audit(page);
+
+      expect(describeViolations(results)).toEqual([]);
+      expect(results.passes.length).toBeGreaterThan(0);
+    });
+  }
+});
 
 for (const viewport of viewports) {
   for (const locale of locales) {
@@ -78,6 +103,8 @@ for (const viewport of viewports) {
       }) => {
         await page.goto(`/${locale}`);
         await fontsReady(page);
+        // The hero's needle drop plays on this fresh page; let it end first.
+        await settleNeedleDrop(page);
         await scrollFirstSectionPastLine(page);
 
         const control = page.locator('[data-nowbar] button');
