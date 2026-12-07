@@ -247,7 +247,10 @@ test.describe('/en cover art', () => {
       probe.remove();
       return { split, whole };
     });
-    expect(Math.abs(widthsPx.split - widthsPx.whole)).toBeLessThanOrEqual(2);
+    // Per-letter inline-blocks lose kerning pairs. About 1.5px on Windows,
+    // about 2px on CI's Linux Chromium at the 58px desktop size. 2.5px is
+    // still well under a visible change (owner decision, D-18).
+    expect(Math.abs(widthsPx.split - widthsPx.whole)).toBeLessThanOrEqual(2.5);
   });
 });
 
