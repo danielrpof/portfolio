@@ -25,7 +25,8 @@ function finishNeedleDrop() {
 }
 
 // The drop ends when the notification dot's last pulse finishes (the dot
-// carries data-needle-last), when the backstop fires, or when the hero
+// carries data-needle-last), when the backstop fires (counted from when the
+// tab is first visible), or when the hero
 // unmounts. Keyframe names are hashed by CSS Modules, so the event is matched
 // by the element, never by animation name.
 export function NeedleDropEnd() {
@@ -47,12 +48,22 @@ export function NeedleDropEnd() {
         finishNeedleDrop();
       }
     };
+    // A tab opened in the background paints no frames, so the animations have
+    // not started yet. The backstop is armed only once the tab is shown;
+    // otherwise it would spend the drop before anyone could see it.
+    let timer: number | undefined;
+    const armBackstop = () => {
+      if (document.hidden || timer !== undefined) return;
+      timer = window.setTimeout(finishNeedleDrop, NEEDLE_DROP_BACKSTOP_MS);
+    };
     document.addEventListener('animationend', onEnd);
-    const timer = window.setTimeout(finishNeedleDrop, NEEDLE_DROP_BACKSTOP_MS);
+    document.addEventListener('visibilitychange', armBackstop);
+    armBackstop();
 
     return () => {
       alive.current = false;
       document.removeEventListener('animationend', onEnd);
+      document.removeEventListener('visibilitychange', armBackstop);
       window.clearTimeout(timer);
       // A real unmount (a navigation during the drop) ends it, so a hero
       // created later cannot restart it. The end is deferred by a microtask

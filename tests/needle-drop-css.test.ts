@@ -265,7 +265,7 @@ describe('needle-drop scoping', () => {
 describe('needle-drop keyframes', () => {
   it.each([
     ['cover', 'cover-fade', { from: { opacity: '0' } }],
-    ['cover', 'record-slide', { from: { transform: 'translateX(-42%)' } }],
+    ['cover', 'record-slide', { from: { transform: 'translateX(-27%)' } }],
     [
       'cover',
       'record-spin',
@@ -306,6 +306,34 @@ describe('needle-drop keyframes', () => {
       expect(steps).toEqual(expected);
     },
   );
+
+  // The record slides out from behind the sleeve, so at the first frame its
+  // left edge must not sit left of the sleeve's left edge. The sleeve fills the
+  // slot, so as fractions of the slot: the record's resting left edge is
+  // 1 - inset-inline-end - inline-size, and translateX(p%) moves it by p% of
+  // its own width.
+  it('starts the record slide with the record fully behind the sleeve', () => {
+    const record: Record<string, string> = {};
+    roots.cover.walkRules('.record', (rule) => {
+      if (rule.parent?.type !== 'root') return;
+      rule.walkDecls((decl) => {
+        record[decl.prop] = decl.value;
+      });
+    });
+    const percent = (value: string | undefined) => {
+      const match = /^(-?[\d.]+)%$/.exec(value ?? '');
+      if (!match) throw new Error(`expected a percentage, got ${value}`);
+      return Number(match[1]) / 100;
+    };
+    const width = percent(record['inline-size']);
+    const restLeft = 1 - percent(record['inset-inline-end']) - width;
+
+    const from = keyframeSteps('cover', 'record-slide').steps.from.transform;
+    const shift = /^translateX\((-?[\d.]+%)\)$/.exec(from)?.[1];
+    const startLeft = restLeft + percent(shift) * width;
+
+    expect(startLeft).toBeGreaterThanOrEqual(0);
+  });
 
   it('declares every referenced keyframe in the same module', () => {
     for (const found of animations) {
