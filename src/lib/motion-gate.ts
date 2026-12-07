@@ -16,8 +16,9 @@ export const MOTION_READY_ATTR = 'data-motion-ready';
 
 export const NEEDLE_DROP_ATTR = 'data-needle-drop';
 export const NEEDLE_DROP_FLAG = 'needle-drop-played';
-// The last needle-drop animation ends at 2300ms; the margin covers slow
-// hydration. Independent of the failsafe above.
+// The last needle-drop animation ends at 2300ms. The backstop starts when the
+// hero's effect runs in a visible tab, and the margin covers a first frame
+// painted after that. Independent of the failsafe above.
 export const NEEDLE_DROP_BACKSTOP_MS = 2800;
 
 // A plain string, never `fn.toString()`: minification rewrites function source.
