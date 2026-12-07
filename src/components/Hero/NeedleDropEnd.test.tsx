@@ -107,6 +107,66 @@ describe('NeedleDropEnd while the drop plays', () => {
     expect(flag()).toBe('1');
   });
 
+  describe('in a tab opened in the background', () => {
+    let hidden: boolean;
+    const setHidden = (value: boolean) => {
+      hidden = value;
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    beforeEach(() => {
+      hidden = true;
+      vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+    });
+
+    it('does not spend the drop while the tab is hidden', () => {
+      mount();
+
+      vi.advanceTimersByTime(NEEDLE_DROP_BACKSTOP_MS * 10);
+
+      expect(playing()).toBe(true);
+      expect(flag()).toBeNull();
+    });
+
+    it('arms the backstop once the tab is shown', () => {
+      mount();
+      vi.advanceTimersByTime(NEEDLE_DROP_BACKSTOP_MS * 10);
+
+      setHidden(false);
+      vi.advanceTimersByTime(NEEDLE_DROP_BACKSTOP_MS - 1);
+      expect(playing()).toBe(true);
+
+      vi.advanceTimersByTime(1);
+      expect(playing()).toBe(false);
+      expect(flag()).toBe('1');
+    });
+
+    it('arms the backstop only once across repeated tab switches', () => {
+      mount();
+      setHidden(false);
+      vi.advanceTimersByTime(NEEDLE_DROP_BACKSTOP_MS - 100);
+      setHidden(true);
+      setHidden(false);
+
+      vi.advanceTimersByTime(100);
+
+      expect(playing()).toBe(false);
+    });
+
+    it('stops listening for tab switches when the hero unmounts', async () => {
+      const remove = vi.spyOn(document, 'removeEventListener');
+      mount();
+
+      unmount();
+      await flushMicrotasks();
+
+      expect(remove).toHaveBeenCalledWith(
+        'visibilitychange',
+        expect.any(Function),
+      );
+    });
+  });
+
   it('ends the drop after a microtask when the hero unmounts', async () => {
     mount();
 

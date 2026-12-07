@@ -2,8 +2,9 @@
 
 import { useSyncExternalStore } from 'react';
 
-// A part may not hold whitespace or any character that could end the address
-// or start a mailto header (cc, bcc, body), so a misconfigured value is ignored.
+// A part may not hold whitespace, a second at sign, or the characters that end
+// the address part of a mailto URL (? & # : /), so a misconfigured value is
+// ignored. It is not a full address check: the parts are owner-set build values.
 const SAFE_PART = /^[^\s@?&#:/]+$/;
 
 // The href never changes after hydration, so the store has nothing to watch.

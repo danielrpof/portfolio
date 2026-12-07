@@ -183,7 +183,8 @@
   }
 
   /* The record slides out once the sleeve is opaque and spins two slowing
-     turns; 720deg looks the same as rest. */
+     turns; 720deg looks the same as rest. It starts with its left edge on the
+     sleeve's left edge, never outside it (a test derives this from .record). */
   :global(html[data-needle-drop]) .record {
     animation: record-slide var(--dur-slow) var(--ease-out)
       var(--needle-record-delay) backwards;
@@ -217,7 +218,7 @@
 
 @keyframes record-slide {
   from {
-    transform: translateX(-42%);
+    transform: translateX(-27%);
   }
 }
 
