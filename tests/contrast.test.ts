@@ -117,6 +117,43 @@ describe('translucent desktop bar (surface at 96%)', () => {
   });
 });
 
+// A two-stop linear-gradient painted in sRGB interpolates each channel
+// linearly, so the colour t of the way along it is a straight channel mix.
+function mix(a: Rgb, b: Rgb, t: number): Rgb {
+  return a.map((c, i) => c + (b[i] - c) * t) as Rgb;
+}
+
+describe('cover gradient from --line to --bg', () => {
+  const at = (t: number) => mix(rgb('--line'), rgb('--bg'), t);
+
+  it('keeps the muted tag at 5.03 to 5.36 where it sits (48% to 65% along)', () => {
+    const start = ratioRgb(rgb('--muted'), at(0.48));
+    const end = ratioRgb(rgb('--muted'), at(0.65));
+    expect(round(start)).toBe(5.03);
+    expect(round(end)).toBe(5.36);
+    expect(passesAA(start)).toBe(true);
+    expect(end).toBeGreaterThan(start);
+  });
+
+  it('is anchored to the tokens: the textless top corner is the 4.13 failure', () => {
+    const r = ratioRgb(rgb('--muted'), at(0));
+    expect(round(r)).toBe(4.13);
+    expect(passesAA(r)).toBe(false);
+  });
+
+  it.each([0.25, 0.48, 0.65, 1])(
+    'keeps the two-tone name at AA %d of the way along',
+    (t) => {
+      for (const fg of ['--hi', '--head']) {
+        const r = ratioRgb(rgb(fg), at(t));
+        expect(passesAA(r), `${fg} at ${t}`).toBe(true);
+        expect(r).toBeGreaterThanOrEqual(9.63);
+        expect(r).toBeLessThanOrEqual(12.79);
+      }
+    },
+  );
+});
+
 describe('contrast helpers', () => {
   it('treats the AA threshold as inclusive (adjacency)', () => {
     expect(passesAA(4.5)).toBe(true);

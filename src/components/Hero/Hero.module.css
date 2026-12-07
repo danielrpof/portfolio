@@ -1,0 +1,236 @@
+/* Phone: one column in reading order, the cover at about two thirds width. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  padding-block-start: var(--space-xl);
+}
+
+.coverArea {
+  inline-size: 65%;
+  margin-inline-end: auto;
+}
+
+.pitch {
+  margin-block-start: var(--space-xl);
+}
+
+.headline {
+  margin: 0;
+  max-inline-size: 17ch;
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-h2);
+  color: var(--head);
+  text-wrap: balance;
+  font-synthesis: none;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+.lede {
+  margin: var(--space-md) 0 0;
+  max-inline-size: var(--measure-intro);
+  font-size: var(--text-body);
+  line-height: var(--leading-lede);
+  color: var(--text);
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+.ctas {
+  margin-block-start: var(--space-lg);
+}
+
+/* The two pills wrap onto a second row rather than overflow a narrow screen. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+/* Both pills carry a 1px border so their heights match. */
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--hit);
+  padding-inline: var(--space-lg);
+  border: 1px solid;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.primary {
+  border-color: var(--hi);
+  background: var(--hi);
+  color: var(--bg);
+}
+
+/* The global a:active colour would turn the pill text pale on yellow. */
+.primary:active {
+  color: var(--bg);
+}
+
+.secondary {
+  border-color: var(--muted);
+  background: transparent;
+  color: var(--text);
+}
+
+.secondary:active {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-xs);
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links li {
+  display: flex;
+  align-items: center;
+  column-gap: var(--space-xs);
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--hit);
+  min-inline-size: var(--hit);
+  color: var(--text);
+  line-height: var(--leading-tight);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.textLink:focus-visible {
+  color: var(--hi);
+}
+
+.textLink:active {
+  color: var(--head);
+}
+
+@media (hover: hover) {
+  .primary:hover {
+    opacity: 0.88;
+    transition: opacity var(--dur-fast);
+  }
+
+  /* Pressing restores full opacity; it follows the hover rule to win. */
+  .primary:active {
+    opacity: 1;
+  }
+
+  .secondary:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  .textLink:hover {
+    color: var(--hi);
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* The pressed nudge; text links never move. */
+@media (prefers-reduced-motion: no-preference) {
+  .primary:active,
+  .secondary:active {
+    transform: translateY(1px);
+  }
+}
+
+.sep {
+  color: var(--muted);
+}
+
+.notif {
+  margin-block-start: var(--space-xl);
+}
+
+@media (min-width: 860px) {
+  .hero {
+    /* Areas with their row sizes, then the column sizes after the slash. */
+    grid-template:
+      'cover pitch' auto
+      'cover ctas' auto
+      'cover notif' auto
+      'tracks tracks' 1fr
+      / clamp(17.5rem, 34vw, 25rem) minmax(0, 1fr);
+    column-gap: var(--space-3xl);
+    padding-block-start: var(--space-3xl);
+  }
+
+  .coverArea {
+    grid-area: cover;
+    align-self: center;
+    inline-size: auto;
+    margin: 0;
+  }
+
+  .pitch {
+    grid-area: pitch;
+    margin: 0;
+  }
+
+  .ctas {
+    grid-area: ctas;
+  }
+
+  .notif {
+    grid-area: notif;
+  }
+
+  .tracks {
+    grid-area: tracks;
+    align-self: end;
+  }
+}
+
+/*
+ * The needle drop, keyed on the attribute the pre-paint gate sets on a first
+ * visit. Only the wrappers animate, never the links, so hover and pressed
+ * styles keep working; the pitch never moves. The notification lands last.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-needle-drop]) .ctas {
+    animation: fade-in var(--dur-base) var(--ease-out) var(--needle-cta-delay)
+      backwards;
+  }
+
+  :global(html[data-needle-drop]) .notif {
+    animation: rise-in var(--dur-slow) var(--ease-out) var(--needle-notif-delay)
+      backwards;
+  }
+}
+
+/* Keyframes are local to each module, so fade-in is declared here too. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-md));
+  }
+}

@@ -1,10 +1,16 @@
 {
   "Hero": {
     "name": "Daniel Restrepo",
-    "pitch": "Desarrollador full stack que entrega productos completos.",
+    "headline": "Desarrollador full stack que entrega productos completos.",
+    "lede": "Construyo la interfaz, la API, la base de datos y el pipeline que los despliega. Estudiante de ingeniería de software en Medellín, abierto a trabajo remoto.",
+    "tag": "Medellín, 2026",
     "github": "GitHub",
     "linkedin": "LinkedIn",
-    "linksLabel": "Perfiles"
+    "linksLabel": "Perfiles y correo",
+    "viewCv": "Ver CV",
+    "seeDropTracker": "Ver drop-tracker",
+    "email": "Correo",
+    "notificationBody": "Aparece en <name>{title}</name> — <name>{watched}</name> está en tu lista de seguimiento"
   },
   "Metadata": {
     "title": "Daniel Restrepo · Desarrollador full stack"
@@ -62,5 +68,17 @@
     "production": "Desplegado desde el commit <sha>{shortSha}</sha> · pipeline ✓",
     "preview": "Vista previa del commit <sha>{shortSha}</sha> · verificaciones en curso",
     "local": "Compilación local"
+  },
+  "Notification": {
+    "label": "Alerta enviada por drop-tracker",
+    "artist": "Artista",
+    "type": "Tipo",
+    "releaseDate": "Fecha de lanzamiento",
+    "detected": "Detectado el <time>{date}</time>",
+    "types": {
+      "guest_feature": "Featuring",
+      "new_release": "Nuevo lanzamiento",
+      "deluxe_change": "Cambio en la edición deluxe"
+    }
   }
 }

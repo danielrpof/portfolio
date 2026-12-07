@@ -1,0 +1,245 @@
+.slot {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+/* The sleeve. It is a size container, so 100cqi below is its content width. */
+.cover {
+  --cover-pad: var(--space-md);
+
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--cover-pad);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--line), var(--bg));
+  box-shadow: var(--shadow-raised);
+}
+
+/* Four bars printed across the top of the sleeve, fading downwards. */
+.stripes {
+  position: absolute;
+  inset: 0;
+}
+
+.stripes i {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 2.2%;
+  background: var(--hi);
+}
+
+.stripes i:nth-child(1) {
+  inset-block-start: 8%;
+  opacity: 0.55;
+}
+
+.stripes i:nth-child(2) {
+  inset-block-start: 14%;
+  opacity: 0.4;
+}
+
+.stripes i:nth-child(3) {
+  inset-block-start: 20%;
+  opacity: 0.28;
+}
+
+.stripes i:nth-child(4) {
+  inset-block-start: 26%;
+  opacity: 0.16;
+}
+
+/*
+ * The record peeks out on the right, below the sleeve. The outer box and the
+ * inner disc are separate so each can later carry its own transform.
+ */
+.record {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 6%;
+  inset-inline-end: -12%;
+  inline-size: 88%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: var(--shadow-float);
+}
+
+.disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: var(--border);
+  background:
+    repeating-radial-gradient(
+      circle,
+      var(--record-groove-a) 0 2px,
+      var(--record-groove-b) 2px 4px
+    ),
+    var(--bg);
+}
+
+/* The sheen is painted once; only a rotation of the disc moves it. */
+.disc::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 20deg,
+    transparent 0 8%,
+    var(--record-sheen-a) 12%,
+    transparent 18% 55%,
+    var(--record-sheen-b) 60%,
+    transparent 66%
+  );
+}
+
+.label {
+  position: absolute;
+  inset: 35%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hi);
+  color: var(--bg);
+}
+
+/* The spindle hole, centred by the grid. */
+.label::after {
+  content: '';
+  position: absolute;
+  inline-size: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.initials {
+  position: absolute;
+  inset-block-start: 14%;
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: var(--text-small);
+  line-height: var(--leading-tight);
+  font-synthesis: none;
+}
+
+/*
+ * 100cqi is already the content-box width, so the padding is not subtracted
+ * again. 4.5 is the measured width of "Restrepo" (4.23em) plus a margin.
+ */
+.name {
+  --name-fit: 4.5;
+
+  position: relative;
+  margin: 0;
+  font-size: min(var(--text-h1), calc(100cqi / var(--name-fit)));
+  line-height: var(--leading-h1);
+  letter-spacing: var(--tracking-h1);
+  white-space: nowrap;
+  font-synthesis: none;
+}
+
+.letters,
+.word {
+  display: block;
+}
+
+.word:last-child {
+  color: var(--hi);
+}
+
+.ch {
+  display: inline-block;
+}
+
+.tag {
+  position: relative;
+  margin: var(--space-md) 0 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+@media (min-width: 860px) {
+  .cover {
+    --cover-pad: var(--space-lg);
+  }
+}
+
+/*
+ * The needle drop: plays once, on a first visit in the tab, keyed on the
+ * attribute the pre-paint gate sets on <html>. The base rules above are the
+ * final state; every animation only reveals from its own first keyframe.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-needle-drop]) .cover {
+    animation: cover-fade var(--dur-base) var(--ease-out) backwards;
+  }
+
+  /* The record slides out once the sleeve is opaque and spins two slowing
+     turns; 720deg looks the same as rest. */
+  :global(html[data-needle-drop]) .record {
+    animation: record-slide var(--dur-slow) var(--ease-out)
+      var(--needle-record-delay) backwards;
+    will-change: transform;
+  }
+
+  :global(html[data-needle-drop]) .disc {
+    animation: record-spin var(--needle-spin-dur) var(--ease-out)
+      var(--needle-record-delay) backwards;
+    will-change: transform;
+  }
+
+  /* The name sets in letter by letter, left to right, in --i order. */
+  :global(html[data-needle-drop]) .ch {
+    animation: letter-in var(--dur-slow) var(--ease-out)
+      calc(var(--needle-letter-delay) + var(--i) * var(--needle-letter-step))
+      backwards;
+  }
+
+  :global(html[data-needle-drop]) .tag {
+    animation: fade-in var(--dur-base) var(--ease-out) var(--needle-tag-delay)
+      backwards;
+  }
+}
+
+@keyframes cover-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes record-slide {
+  from {
+    transform: translateX(-42%);
+  }
+}
+
+@keyframes record-spin {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: rotate(720deg);
+  }
+}
+
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) rotate(6deg);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

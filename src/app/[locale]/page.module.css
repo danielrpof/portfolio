@@ -6,6 +6,7 @@
 .heroFrame {
   position: relative;
   isolation: isolate;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   min-block-size: calc(100svh - (var(--hit) + 2 * var(--space-lg)));

@@ -1,0 +1,111 @@
+/* Text only: no image, no thumbnail. All text inherits Satoshi. */
+.card {
+  max-inline-size: 28rem;
+  padding: var(--space-md) var(--space-lg) var(--space-md) var(--space-md);
+  border-inline-start: 4px solid var(--hi);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+
+.title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  position: relative;
+  flex: none;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  border-radius: 50%;
+  background: var(--hi);
+}
+
+/* The pulse ring. Static here; the hero's intro animates it with transform
+   and opacity only. */
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--hi);
+  opacity: 0;
+}
+
+.body {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  margin: var(--space-sm) 0 0;
+}
+
+.fields > div {
+  min-inline-size: 0;
+}
+
+.fields dt,
+.fields dd {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+}
+
+.fields dt {
+  color: var(--muted);
+}
+
+.fields dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  margin: var(--space-md) 0 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+/* During the hero's needle drop the ring pulses twice once the card has
+   landed; the dot itself never animates. Transform and opacity only. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-needle-drop]) .dot[data-needle-last]::after {
+    animation: live-pulse var(--needle-pulse-dur) var(--ease-out)
+      var(--needle-pulse-delay) 2 backwards;
+  }
+}
+
+@keyframes live-pulse {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}

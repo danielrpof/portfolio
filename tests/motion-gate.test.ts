@@ -6,13 +6,15 @@ import {
   MOTION_FAILSAFE_MS,
   MOTION_GATE,
   MOTION_READY_ATTR,
+  NEEDLE_DROP_ATTR,
+  NEEDLE_DROP_FLAG,
 } from '../src/lib/motion-gate';
 import { parseCss } from './css-parse';
+import { evaluateMs, splitTopLevel } from './css-timing';
 
 // Vitest runs from the repo root; import.meta.url is not a file URL under jsdom.
 const srcDir = path.join(process.cwd(), 'src');
 const entranceCss = readFileSync(path.join(srcDir, 'app/entrance.css'), 'utf8');
-const tokensCss = readFileSync(path.join(srcDir, 'app/tokens.css'), 'utf8');
 
 const html = () => document.documentElement;
 const runGate = () => new Function(MOTION_GATE)();
@@ -22,11 +24,13 @@ const stubMedia = (matches: boolean) =>
 describe('MOTION_GATE', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    sessionStorage.clear();
   });
 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('sets data-motion when reduced motion does not match', () => {
@@ -67,6 +71,60 @@ describe('MOTION_GATE', () => {
     expect(html().hasAttribute(MOTION_ATTR)).toBe(false);
   });
 
+  it('sets both attributes when no needle-drop flag is stored', () => {
+    stubMedia(false);
+    runGate();
+    expect(html().hasAttribute(MOTION_ATTR)).toBe(true);
+    expect(html().hasAttribute(NEEDLE_DROP_ATTR)).toBe(true);
+  });
+
+  it('sets both attributes when the stored flag is empty', () => {
+    sessionStorage.setItem(NEEDLE_DROP_FLAG, '');
+    stubMedia(false);
+    runGate();
+    expect(html().hasAttribute(MOTION_ATTR)).toBe(true);
+    expect(html().hasAttribute(NEEDLE_DROP_ATTR)).toBe(true);
+  });
+
+  it.each(['1', 'true', '0', 'x'])(
+    'skips the needle drop when the stored flag is %j',
+    (value) => {
+      sessionStorage.setItem(NEEDLE_DROP_FLAG, value);
+      stubMedia(false);
+      runGate();
+      expect(html().hasAttribute(MOTION_ATTR)).toBe(true);
+      expect(html().hasAttribute(NEEDLE_DROP_ATTR)).toBe(false);
+    },
+  );
+
+  it('sets neither attribute when reduced motion matches', () => {
+    stubMedia(true);
+    runGate();
+    expect(html().hasAttribute(MOTION_ATTR)).toBe(false);
+    expect(html().hasAttribute(NEEDLE_DROP_ATTR)).toBe(false);
+  });
+
+  it('treats unreadable storage as played and keeps the failsafe', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    stubMedia(false);
+    expect(() => runGate()).not.toThrow();
+    expect(html().hasAttribute(MOTION_ATTR)).toBe(true);
+    expect(html().hasAttribute(NEEDLE_DROP_ATTR)).toBe(false);
+    vi.advanceTimersByTime(MOTION_FAILSAFE_MS);
+    expect(html().hasAttribute(MOTION_ATTR)).toBe(false);
+  });
+
+  it('sets the needle-drop attribute after data-motion and before the timer', () => {
+    const motion = MOTION_GATE.indexOf(`setAttribute('${MOTION_ATTR}'`);
+    const needle = MOTION_GATE.indexOf(`setAttribute('${NEEDLE_DROP_ATTR}'`);
+    const timer = MOTION_GATE.indexOf('setTimeout');
+    expect(motion).toBeGreaterThan(-1);
+    expect(needle).toBeGreaterThan(motion);
+    expect(timer).toBeGreaterThan(needle);
+  });
+
   it('is a plain string with no template placeholder and one 3000', () => {
     expect(typeof MOTION_GATE).toBe('string');
     expect(MOTION_GATE).not.toMatch(/\$\{|undefined|\[object/);
@@ -74,65 +132,6 @@ describe('MOTION_GATE', () => {
     expect(MOTION_FAILSAFE_MS).toBe(3000);
   });
 });
-
-// Splits on a separator that sits outside parentheses.
-function splitTopLevel(value: string, separator: ',' | ' '): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let current = '';
-  for (const char of value) {
-    if (char === '(') depth += 1;
-    if (char === ')') depth -= 1;
-    const isSeparator =
-      depth === 0 && (separator === ',' ? char === ',' : /\s/.test(char));
-    if (isSeparator) {
-      if (current.trim() !== '') parts.push(current.trim());
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  if (current.trim() !== '') parts.push(current.trim());
-  return parts;
-}
-
-function tokenValues(): Map<string, string> {
-  const tokens = new Map<string, string>();
-  parseCss(tokensCss).walkRules(':root', (rule) => {
-    if (rule.parent?.type !== 'root') return;
-    rule.walkDecls(/^--/, (decl) => {
-      tokens.set(decl.prop, decl.value);
-    });
-  });
-  return tokens;
-}
-
-// Resolves var(), calc() and min() into milliseconds for the delay and
-// duration expressions entrance.css uses; anything else throws.
-function evaluateMs(expression: string, index: number): number {
-  const tokens = tokenValues();
-  let text = expression;
-  for (let pass = 0; pass < 10 && /var\(/.test(text); pass += 1) {
-    text = text.replace(
-      /var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g,
-      (_match, name: string, fallback?: string) => {
-        if (name === '--i') return String(index);
-        const value = tokens.get(name) ?? fallback;
-        if (value === undefined) throw new Error(`Unresolved ${name}`);
-        return value;
-      },
-    );
-  }
-  text = text
-    .replace(/(\d+(?:\.\d+)?)ms/g, '$1')
-    .replace(/(\d+(?:\.\d+)?)s\b/g, (_m, n: string) => String(Number(n) * 1000))
-    .replace(/\bcalc\(/g, '(')
-    .replace(/\bmin\(/g, 'Math.min(');
-  if (!/^[\d\s+\-*/().,]*(?:Math\.min[\d\s+\-*/().,]*)*$/.test(text)) {
-    throw new Error(`Unsupported expression: ${text}`);
-  }
-  return new Function(`return (${text});`)() as number;
-}
 
 type Timing = { property: string; duration: number; delay: number };
 

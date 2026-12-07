@@ -102,9 +102,12 @@ for (const locale of locales) {
     }) => {
       await page.goto(`/${locale}`);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-        messages[locale].Hero.name,
-      );
+      await expect(
+        page.getByRole('heading', {
+          level: 1,
+          name: messages[locale].Hero.name,
+        }),
+      ).toBeVisible();
     });
 
     test('footer shows the local-build string', async ({ page }) => {

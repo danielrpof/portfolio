@@ -14,6 +14,11 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: '1'
+  # Made-up email parts, so the build inlines them and the built-output test
+  # proves they are never joined into one string. The real parts live only in
+  # the hosting settings.
+  NEXT_PUBLIC_EMAIL_USER: portfolio-ci
+  NEXT_PUBLIC_EMAIL_DOMAIN: example.test
 
 jobs:
   lint:

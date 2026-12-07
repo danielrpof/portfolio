@@ -39,8 +39,34 @@ The unnumbered opening of the homepage, before the first section. It is not a se
 _Avoid_: Intro section, header, banner
 
 **Entrance**:
-A section's short reveal the first time it comes into view on a page load. It never replays, and visitors who ask for reduced motion see the section already in place.
+A section's short reveal the first time it comes into view on a page load. It never replays, and visitors who ask for reduced motion see the section already in place. The hero has no entrance; it has the needle drop.
 _Avoid_: Animation, transition, reveal
+
+## Hero
+
+**Cover**:
+The square album-sleeve artwork in the hero, with the owner's name set as cover art. The name on the cover is the page's main heading.
+_Avoid_: Sleeve, card, logo
+
+**Record**:
+The vinyl disc, with its label and sheen, that sits behind the cover and peeks out from it.
+_Avoid_: Disc, vinyl, spinner
+
+**Pitch**:
+The headline and the lede beside the cover: the plain-language statement of who the owner is and what they build.
+_Avoid_: Intro, tagline, hero text
+
+**Lede**:
+The short paragraph under the headline that expands the pitch.
+_Avoid_: Intro, subtitle, description
+
+**Notification**:
+The on-page rendering of a real drop-tracker alert, showing what the product sends when it detects a release. It always mirrors an alert the product really sent.
+_Avoid_: Embed, ping, toast, alert card
+
+**Needle drop**:
+The hero's one-time opening animation: the cover appears, the record slides out and settles, the name sets in, then the pitch's links and the notification follow. It plays once per browsing session, never delays interaction, and visitors who ask for reduced motion see the hero already in place.
+_Avoid_: Intro, intro animation, entrance, splash
 
 ## Site frame
 

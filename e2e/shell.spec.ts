@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '../src/messages/en.json';
 import es from '../src/messages/es.json';
 import { sections } from '../src/lib/sections';
+import { settleNeedleDrop } from './needle-drop-helpers';
 
 const messages = { en, es };
 const locales = ['en', 'es'] as const;
@@ -77,6 +78,7 @@ for (const locale of locales) {
       }) => {
         await page.setViewportSize({ width, height });
         await page.goto(`/${locale}`);
+        await settleNeedleDrop(page);
         const overflow = await page.evaluate(
           () =>
             document.documentElement.scrollWidth -
@@ -96,14 +98,30 @@ for (const locale of locales) {
       [390, 844],
       [1280, 800],
     ] as const) {
-      test(`the Tracklist is in the first screen at ${width}x${height}`, async ({
+      test(`the Tracklist closes the hero at ${width}x${height}`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height });
         await page.goto(`/${locale}`);
-        const box = await tracklist(page).boundingBox();
-        expect(box).not.toBeNull();
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height);
+        // The calls to action rise into place during the needle drop, so the
+        // boxes are read once it has ended.
+        await settleNeedleDrop(page);
+        const hero = page.locator('[data-hero]');
+        await expect(hero).toHaveCount(1);
+        await expect(
+          hero.getByRole('navigation', { name: m.Tracklist.label }),
+        ).toHaveCount(1);
+
+        const nav = await tracklist(page).boundingBox();
+        const ctas = await page.locator('[data-hero-ctas]').boundingBox();
+        const heroBox = await hero.boundingBox();
+        if (!nav || !ctas || !heroBox) throw new Error('missing box');
+        expect(Math.round(nav.y)).toBeGreaterThanOrEqual(
+          Math.round(ctas.y + ctas.height),
+        );
+        expect(Math.round(nav.y + nav.height)).toBeLessThanOrEqual(
+          Math.round(heroBox.y + heroBox.height),
+        );
       });
     }
 
