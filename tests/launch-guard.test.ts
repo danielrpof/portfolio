@@ -1,0 +1,37 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { deluxeNotification } from '../src/lib/deluxe-notification.ts';
+import { siteConfig } from '../src/lib/site-config.ts';
+
+// Placeholders that live in data, not in the page markup, so the page scan
+// cannot see them. Each needs a flag; add new ones here.
+const dataPlaceholderFlags: boolean[] = [
+  siteConfig.placeholderCv,
+  deluxeNotification.placeholder,
+];
+
+// While the launch switch is off this passes by design. When it flips, any flag
+// still true fails the run, and the failure names what is left.
+const launched: boolean = siteConfig.launched;
+
+describe('data placeholder flags', () => {
+  it('lists at least one flag, every one a boolean', () => {
+    expect(dataPlaceholderFlags.length).toBeGreaterThan(0);
+    for (const flag of dataPlaceholderFlags) {
+      expect(typeof flag).toBe('boolean');
+    }
+  });
+
+  it('are all cleared once the site is launched', () => {
+    expect(launched && dataPlaceholderFlags.some(Boolean)).toBe(false);
+  });
+
+  it('would fail a launch while a flag is still true', () => {
+    const wouldFail = (isLaunched: boolean, flags: boolean[]) =>
+      isLaunched && flags.some(Boolean);
+
+    expect(wouldFail(true, [false, true])).toBe(true);
+    expect(wouldFail(true, [false, false])).toBe(false);
+    expect(wouldFail(false, [true, true])).toBe(false);
+  });
+});

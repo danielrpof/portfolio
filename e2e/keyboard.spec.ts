@@ -239,8 +239,11 @@ for (const locale of locales) {
     });
 
     // Focusing a Tracklist link scrolls the page back to the Hero, which hides
-    // the bar, so a keyboard user reaches it from content further down. A click
-    // on page text sets the same starting point for sequential focus.
+    // the bar, so a keyboard user reaches it from content further down. The
+    // last focusable element in the page content is the starting point for
+    // sequential focus: the next Tab leaves the content, whatever links the
+    // sections gain. It is focused without scrolling, so the bar's current row
+    // stays on the section that was scrolled to.
     async function startAfter(page: Page, id: (typeof sections)[number]['id']) {
       await page.evaluate((target) => {
         const top = document
@@ -252,7 +255,12 @@ for (const locale of locales) {
         });
       }, id);
       await expect(barButton(page)).toBeVisible();
-      await page.locator(`#${id} [data-entrance-intro]`).click();
+      await page.evaluate(() => {
+        const focusable = document.querySelectorAll<HTMLElement>(
+          'main a[href], main button, main summary, main video[controls], main [tabindex]:not([tabindex="-1"])',
+        );
+        focusable[focusable.length - 1].focus({ preventScroll: true });
+      });
     }
 
     test('the bar button is the last stop after the page content, shows the ring, and its closed list is skipped', async ({

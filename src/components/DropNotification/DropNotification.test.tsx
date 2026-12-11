@@ -77,7 +77,7 @@ describe('DropNotification, hero alert in English', () => {
 
     expect(host.children).toHaveLength(1);
     expect(article.getAttribute('aria-label')).toBe(
-      'Alert sent by drop-tracker',
+      'Guest feature alert sent by drop-tracker',
     );
     expect(host.querySelector('img, picture, svg, [style*="url("]')).toBeNull();
     expect(host.querySelector('[role="status"], [aria-live]')).toBeNull();
@@ -155,7 +155,7 @@ describe('DropNotification, hero alert in Spanish', () => {
     const { article } = await render('es', heroProps('es'));
 
     expect(article.getAttribute('aria-label')).toBe(
-      'Alerta enviada por drop-tracker',
+      'Alerta de featuring enviada por drop-tracker',
     );
     expect(terms(article)).toEqual(['Artista', 'Tipo']);
     expect(article.querySelectorAll('dd')[1].textContent).toBe('Featuring');
@@ -273,5 +273,128 @@ describe('DropNotification, encoding', () => {
     expect(css).not.toMatch(/url\(/i);
     expect(css).not.toMatch(/background-image/i);
     expect(css).not.toMatch(/chillax|--font-head/i);
+  });
+});
+
+describe('DropNotification, per-type names', () => {
+  it.each([
+    ['en', 'guest_feature', 'Guest feature alert sent by drop-tracker'],
+    ['en', 'new_release', 'New release alert sent by drop-tracker'],
+    ['en', 'deluxe_change', 'Deluxe change alert sent by drop-tracker'],
+    ['es', 'guest_feature', 'Alerta de featuring enviada por drop-tracker'],
+    [
+      'es',
+      'new_release',
+      'Alerta de nuevo lanzamiento enviada por drop-tracker',
+    ],
+    [
+      'es',
+      'deluxe_change',
+      'Alerta de cambio en la edición deluxe enviada por drop-tracker',
+    ],
+  ] as const)(
+    'names a %s %s alert after its event type',
+    async (locale, eventType, name) => {
+      const { article } = await render(locale, {
+        ...heroProps(locale),
+        eventType,
+      });
+
+      expect(article.getAttribute('aria-label')).toBe(name);
+    },
+  );
+});
+
+describe('DropNotification, deluxe change alert without a body', () => {
+  const deluxeProps = (locale: Locale): DropNotificationProps => ({
+    eventType: 'deluxe_change',
+    marker: '💿',
+    title: 'NITROUS',
+    artist: 'Don Toliver',
+    detectedAt: '2026-12-05',
+    extraFields: [
+      {
+        label: messages[locale].Notification.tracks,
+        value: locale === 'en' ? '16 → 18 tracks' : '16 → 18 canciones',
+      },
+    ],
+  });
+
+  it('renders no body paragraph and puts the fields right under the title row', async () => {
+    const { article } = await render('en', deluxeProps('en'));
+    const [titleRow, fields] = Array.from(article.children);
+
+    expect(article.querySelectorAll(':scope > p')).toHaveLength(2);
+    expect(titleRow.tagName).toBe('P');
+    expect(fields.tagName).toBe('DL');
+    expect(article.children[2].tagName).toBe('P');
+  });
+
+  it('lists Artist, Tracks, Type in that order, and Spanish names them', async () => {
+    const en = await render('en', deluxeProps('en'));
+    const es = await render('es', deluxeProps('es'));
+
+    expect(terms(en.article)).toEqual(['Artist', 'Tracks', 'Type']);
+    expect(terms(es.article)).toEqual(['Artista', 'Canciones', 'Tipo']);
+    expect(en.article.querySelectorAll('dd')[2].textContent).toBe(
+      'Deluxe change',
+    );
+    expect(es.article.querySelectorAll('dd')[2].textContent).toBe(
+      'Cambio en la edición deluxe',
+    );
+  });
+
+  it('is static: no pulse marker, no image, no live region', async () => {
+    const { host, article } = await render('en', deluxeProps('en'));
+
+    expect(article.querySelector('[data-needle-last]')).toBeNull();
+    expect(host.querySelector('img, picture, svg')).toBeNull();
+    expect(host.querySelector('[role="status"], [aria-live]')).toBeNull();
+  });
+
+  it('marks the article only when it is a placeholder', async () => {
+    const plain = await render('en', deluxeProps('en'));
+    const flagged = await render('en', {
+      ...deluxeProps('en'),
+      placeholder: true,
+    });
+    const unflagged = await render('en', {
+      ...deluxeProps('en'),
+      placeholder: false,
+    });
+
+    expect(plain.article.hasAttribute('data-placeholder')).toBe(false);
+    expect(unflagged.article.hasAttribute('data-placeholder')).toBe(false);
+    expect(flagged.article.hasAttribute('data-placeholder')).toBe(true);
+  });
+
+  it('says in visible text that a placeholder is not a real alert', async () => {
+    const plain = await render('en', deluxeProps('en'));
+    const flaggedEn = await render('en', {
+      ...deluxeProps('en'),
+      placeholder: true,
+    });
+    const flaggedEs = await render('es', {
+      ...deluxeProps('es'),
+      placeholder: true,
+    });
+
+    expect(plain.article.textContent).not.toContain('Example alert');
+    expect(flaggedEn.article.textContent).toContain(
+      'Example alert, not a real one yet',
+    );
+    expect(flaggedEs.article.textContent).toContain(
+      'Alerta de ejemplo, todavía no es una real',
+    );
+  });
+
+  it('still renders a body paragraph when one is given', async () => {
+    const { article } = await render('en', {
+      ...deluxeProps('en'),
+      body: 'A body line',
+    });
+
+    expect(article.querySelectorAll(':scope > p')).toHaveLength(3);
+    expect(article.querySelectorAll('p')[1].textContent).toBe('A body line');
   });
 });

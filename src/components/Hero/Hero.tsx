@@ -42,6 +42,7 @@ export async function Hero({ tracklist }: { tracklist: ReactNode }) {
             href={siteConfig.cv[locale]}
             target="_blank"
             rel="noopener"
+            data-placeholder={siteConfig.placeholderCv ? '' : undefined}
           >
             {t('viewCv')}
             <span className="srOnly"> {tc('cvHint')}</span>

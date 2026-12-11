@@ -1,0 +1,11 @@
+.prose {
+  --i: 0;
+}
+
+.prose p {
+  max-inline-size: var(--measure-body);
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--text);
+}

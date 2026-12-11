@@ -1,0 +1,73 @@
+/* Three ruled points, numbered i, ii, iii: one column on phones, three from
+   860px. The numeral hangs in its own narrow column so the title and the
+   explanation share a left edge. */
+.points {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: grid;
+  grid-template-columns: var(--space-lg) minmax(0, 1fr);
+  row-gap: var(--space-xs);
+  padding-block-start: var(--space-md);
+  border-block-start: var(--border);
+}
+
+.point:nth-child(1) {
+  --i: 0;
+}
+
+.point:nth-child(2) {
+  --i: 1;
+}
+
+.point:nth-child(3) {
+  --i: 2;
+}
+
+.step {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* The title is the link. Chillax has no arrow, and ProofLink sets its arrow
+   in the body face, so the arrow renders in Satoshi inside this title. */
+.pointTitle {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-synthesis: none;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.pointText {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+@media (min-width: 860px) {
+  .points {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-xl);
+  }
+}

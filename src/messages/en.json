@@ -32,11 +32,11 @@
     },
     "howIWork": {
       "title": "How I work",
-      "intro": "Every change goes through a pull request, CI checks block the merge, and big decisions are written down as design records."
+      "intro": "I build drop-tracker with the workflow a team would use, and each point opens its proof in the repository."
     },
     "otherProjects": {
       "title": "Other projects",
-      "intro": "Go automation runner: a containerized API that runs predefined server jobs behind API-key authentication."
+      "intro": "Beyond drop-tracker, a smaller backend service with its code on GitHub."
     },
     "skills": {
       "title": "Skills",
@@ -50,6 +50,69 @@
       "title": "Contact",
       "intro": "Send me a message, or reach me on LinkedIn or GitHub."
     }
+  },
+  "DropTracker": {
+    "layersLabel": "How drop-tracker is built, from the interface to the notifications",
+    "layers": {
+      "interface": "Interface",
+      "api": "API and scheduler",
+      "data": "Data",
+      "notifications": "Notifications",
+      "shippedWith": "Shipped with"
+    },
+    "tagsLabel": "Technologies",
+    "caseStudy": "Read the case study",
+    "repo": "View the repository",
+    "videoTitle": "Demo of drop-tracker: adding an artist, then the Discord alert arriving",
+    "descriptionSummary": "Text description of the demo",
+    "description": "The demo opens on the watchlist. An artist is added by name and appears in the list. A little later drop-tracker detects a release by that artist, and an alert arrives in a Discord channel with the title, the artist and the type of release.",
+    "posterLabel": "Demo recording coming soon",
+    "videoError": "The video could not load. Open the text description below to read what it shows.",
+    "watchlistAlt": "Placeholder for a screenshot of the watchlist",
+    "historyAlt": "Placeholder for a screenshot of the history",
+    "watchlistLabel": "Watchlist",
+    "historyLabel": "History",
+    "screenshotSoon": "Screenshot coming soon"
+  },
+  "OtherProjects": {
+    "runner": {
+      "description": "A containerized Go API that runs predefined server jobs behind API-key authentication.",
+      "tagRest": "REST API",
+      "tagAuth": "API-key auth"
+    },
+    "repo": "View the repository"
+  },
+  "Skills": {
+    "groups": {
+      "frontend": "Frontend",
+      "backend": "Backend",
+      "data": "Data",
+      "cloud": "Cloud and DevOps"
+    },
+    "items": {
+      "restApis": "REST APIs",
+      "auth": "Auth",
+      "migrations": "SQL migrations"
+    }
+  },
+  "HowIWork": {
+    "points": {
+      "pullRequest": {
+        "title": "Every change is a pull request",
+        "text": "Work reaches the main branch through pull requests. This one reworked the Discord alerts, passed the full pipeline and got a coverage report on the pull request."
+      },
+      "gates": {
+        "title": "CI quality gates",
+        "text": "Every pull request runs the pipeline: linting, tests, a coverage gate and security scans."
+      },
+      "records": {
+        "title": "Design records",
+        "text": "Big decisions are written down as short records, so the reasons stay with the code."
+      }
+    }
+  },
+  "About": {
+    "body": "I'm looking for a junior full stack role, as an internship or full time, where I can keep building whole products and grow toward cloud and DevOps."
   },
   "NowViewing": {
     "prefix": "Now viewing",
@@ -70,15 +133,34 @@
     "local": "Local build"
   },
   "Notification": {
-    "label": "Alert sent by drop-tracker",
+    "labels": {
+      "guest_feature": "Guest feature alert sent by drop-tracker",
+      "new_release": "New release alert sent by drop-tracker",
+      "deluxe_change": "Deluxe change alert sent by drop-tracker"
+    },
     "artist": "Artist",
+    "tracks": "Tracks",
+    "tracksChange": "{previous} → {current} tracks",
     "type": "Type",
     "releaseDate": "Release date",
     "detected": "Detected <time>{date}</time>",
+    "placeholderNote": "Example alert, not a real one yet",
     "types": {
       "guest_feature": "Guest feature",
       "new_release": "New release",
       "deluxe_change": "Deluxe change"
     }
+  },
+  "Proof": {
+    "where": "{target, select, dropTracker {, see code in drop-tracker on GitHub} runner {, see code in go-automation-runner on GitHub} portfolio {, see code in the portfolio repository on GitHub} pullRequest {, see pull request {number} in drop-tracker on GitHub} other {}}",
+    "repoAt": ", {repo} on GitHub",
+    "newTab": "(opens in a new tab)"
+  },
+  "CaseStudy": {
+    "back": "Back to home",
+    "title": "Drop-tracker case study",
+    "body": "The full write-up is on its way: the problem, the architecture, the CI pipeline and what broke along the way. Until then, the code, the design records and the pipeline are in the repository.",
+    "repo": "View the repository",
+    "metaTitle": "Drop-tracker case study · Daniel Restrepo"
   }
 }

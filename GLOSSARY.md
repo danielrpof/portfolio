@@ -23,11 +23,11 @@ _Avoid_: Language toggle, language picker
 ## Content
 
 **UI string**:
-A short piece of interface text (labels, headings, footer lines) kept in the per-locale message file.
+A short piece of interface text (labels, headings, footer lines, and short section prose such as About) kept in the per-locale message file.
 _Avoid_: Copy, translation, text
 
 **Content**:
-Long-form writing, such as the case study and About prose, kept per locale in its own content files rather than in the message file.
+Long-form writing at the length of the case study, kept per locale in its own content files rather than in the message file.
 _Avoid_: Copy, UI string, page text
 
 **Section**:
@@ -61,7 +61,7 @@ The short paragraph under the headline that expands the pitch.
 _Avoid_: Intro, subtitle, description
 
 **Notification**:
-The on-page rendering of a real drop-tracker alert, showing what the product sends when it detects a release. It always mirrors an alert the product really sent.
+The on-page rendering of a real drop-tracker alert, showing what the product sends when it detects a release. It always mirrors an alert the product really sent. When no real alert is available yet, its place is held by a placeholder that obviously reads as one, never by an invented alert.
 _Avoid_: Embed, ping, toast, alert card
 
 **Needle drop**:
@@ -91,14 +91,18 @@ The link that opens the CV for the current locale as a PDF in a new tab.
 _Avoid_: CV download, resume button
 
 **Placeholder**:
-Stand-in text or media that marks where real content or owner assets will go before launch.
+Stand-in text or media that marks where real content or owner assets will go. No placeholder remains at launch.
 _Avoid_: Mock, dummy, lorem
 
 ## Proof
 
 **Proof link**:
-A link from a claim on the site to the code, commit or record that backs it, pinned to a commit or tag so it never drifts.
+A link from a claim on the site to the code, commit or record that backs it. It never drifts: it is pinned to a commit, or points to a record that can't change, such as a pull request.
 _Avoid_: Source link, reference, repo link
+
+**Repo link**:
+A link to a project repository's home page, so a visitor sees its current README. It backs no specific claim, so it is not a proof link and is not pinned.
+_Avoid_: Proof link, project link
 
 **Pipeline claim**:
 The footer statement that names the deployed commit and, on production only, asserts that it passed every required check.

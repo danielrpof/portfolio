@@ -63,6 +63,19 @@ describe('message files', () => {
       }
     }
   });
+
+  it('hold no link address in either locale', () => {
+    for (const [locale, flat] of [
+      ['en', flatEn],
+      ['es', flatEs],
+    ] as const) {
+      for (const [key, value] of Object.entries(flat)) {
+        expect(value, `${locale}.json: ${key} contains a link`).not.toContain(
+          'http',
+        );
+      }
+    }
+  });
 });
 
 describe('parity helpers', () => {

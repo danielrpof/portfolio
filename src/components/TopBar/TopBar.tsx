@@ -39,6 +39,7 @@ export async function TopBar({ locale }: { locale: Locale }) {
             href={siteConfig.cv[locale]}
             target="_blank"
             rel="noopener"
+            data-placeholder={siteConfig.placeholderCv ? '' : undefined}
           >
             {t('cv')}
             <span className="srOnly"> {t('cvHint')}</span>

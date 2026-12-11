@@ -1,9 +1,10 @@
-// Lighthouse gates for /en and /es: mobile preset, median of 3 runs, run against
-// `pnpm start` on the production build. Performance must stay at 0.95 or above on
-// both URLs. Accessibility must be a perfect 1: Lighthouse rounds category scores
-// to two decimals, so at 0.95 a single failing audit such as color-contrast
-// (0.9545 rounds to 0.95) would still pass. Best Practices and SEO only warn (the
-// pre-launch noindex fails the SEO crawlability audit by design).
+// Lighthouse gates for every page in the shared page list (pages.json): mobile
+// preset, median of 3 runs, run against `pnpm start` on the production build.
+// Performance must stay at 0.95 or above on every URL. Accessibility must be a
+// perfect 1: Lighthouse rounds category scores to two decimals, so at 0.95 a
+// single failing audit such as color-contrast (0.9545 rounds to 0.95) would
+// still pass. Best Practices and SEO only warn (the pre-launch noindex fails the
+// SEO crawlability audit by design).
 //
 // Budget baseline, measured 2026-12-04.
 // Source: GitHub Actions runner (ubuntu-latest), CI run
@@ -16,12 +17,22 @@
 // 2000 ms: each leaves more than 30% headroom over the worse URL's median.
 // Raise these numbers only in a dedicated PR that edits this file and explains the
 // new baseline.
+
+// ESLint forbids require() here, so the page list is read with the built-in
+// module loader.
+const fs = process.getBuiltinModule('node:fs');
+const path = process.getBuiltinModule('node:path');
+
+const pages = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'pages.json'), 'utf8'),
+);
+
 module.exports = {
   ci: {
     collect: {
       startServerCommand: 'pnpm start',
       startServerReadyTimeout: 30000,
-      url: ['http://localhost:3000/en', 'http://localhost:3000/es'],
+      url: pages.map((page) => 'http://localhost:3000' + page),
       numberOfRuns: 3,
       settings: { chromeFlags: '--no-sandbox' },
     },

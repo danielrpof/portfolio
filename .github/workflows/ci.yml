@@ -156,10 +156,45 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
+  # Always runs, so the aggregate below never waits on a skipped job. The
+  # network check itself runs on every push to main, and on a pull request only
+  # when the proof module or the script changed (the checked-out pull request is
+  # a merge commit, so its first parent is the base and the diff covers the
+  # whole pull request). A weekly run in proof-links.yml catches a pin or a
+  # target that goes away without any change here.
+  proof-links:
+    name: proof-links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Did the proof module change?
+        id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ] || ! git diff --quiet HEAD^1 HEAD -- src/lib/proof-links.ts scripts/check-proof-links.mts; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check proof targets exist at their pinned commits
+        if: steps.changed.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-proof-links.mts
+
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [lint, format, typecheck, unit, build, e2e, lighthouse]
+    needs: [lint, format, typecheck, unit, build, e2e, lighthouse, proof-links]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

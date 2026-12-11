@@ -1,0 +1,78 @@
+/* One card fills one track and leaves the next empty, so a second card slots
+   in with no layout change. min() lets the single track shrink on a phone. */
+.projects {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--card-min)), 1fr)
+  );
+  gap: var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project {
+  display: grid;
+  align-content: start;
+  row-gap: var(--space-md);
+  min-inline-size: 0;
+  padding: var(--space-lg);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+}
+
+.project:nth-child(1) {
+  --i: 0;
+}
+
+.project:nth-child(2) {
+  --i: 1;
+}
+
+.project:nth-child(3) {
+  --i: 2;
+}
+
+.name {
+  font-size: var(--text-body);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  font-synthesis: none;
+  text-wrap: balance;
+}
+
+.description {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--text);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+}
+
+.tags li {
+  overflow-wrap: anywhere;
+}
+
+.tags li:not(:last-child)::after {
+  content: ',';
+}
+
+/* The link sits at the bottom of the card, so with two cards in a row the
+   links line up. */
+.repo {
+  margin-block-start: auto;
+}

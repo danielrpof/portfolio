@@ -1,10 +1,35 @@
+import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
+import { About } from '@/components/About/About';
+import { DropTrackerSection } from '@/components/DropTrackerSection/DropTrackerSection';
 import { Grooves } from '@/components/Grooves/Grooves';
 import { Hero } from '@/components/Hero/Hero';
+import { HowIWork } from '@/components/HowIWork/HowIWork';
+import { OtherProjects } from '@/components/OtherProjects/OtherProjects';
 import { SectionShell } from '@/components/SectionShell/SectionShell';
+import { Skills } from '@/components/Skills/Skills';
 import { Tracklist } from '@/components/Tracklist/Tracklist';
-import { sections } from '@/lib/sections';
+import { sections, type SectionId } from '@/lib/sections';
 import styles from './page.module.css';
+
+type SectionContent = {
+  Content: () => ReactNode | Promise<ReactNode>;
+  offset?: 'prose';
+  placeholderIntro?: true;
+};
+
+// What each section shows under its intro. The map lives here, not in
+// sections.ts, so that file stays plain data that client code can import
+// without pulling in a section's components. A section that maps to null keeps
+// the bare shell, and a section missing from the map fails the type check.
+const sectionContent = {
+  'drop-tracker': { Content: DropTrackerSection },
+  'how-i-work': { Content: HowIWork, placeholderIntro: true },
+  'other-projects': { Content: OtherProjects },
+  skills: { Content: Skills },
+  about: { Content: About, offset: 'prose' },
+  contact: null,
+} satisfies Record<SectionId, SectionContent | null>;
 
 export default async function HomePage() {
   const s = await getTranslations('Sections');
@@ -18,14 +43,22 @@ export default async function HomePage() {
         </div>
       </div>
       <div data-hero-end aria-hidden="true" className={styles.heroEnd} />
-      {sections.map(({ id, key }) => (
-        <SectionShell
-          key={id}
-          id={id}
-          title={s(`${key}.title`)}
-          intro={s(`${key}.intro`)}
-        />
-      ))}
+      {sections.map(({ id, key }) => {
+        const entry: SectionContent | null = sectionContent[id];
+
+        return (
+          <SectionShell
+            key={id}
+            id={id}
+            title={s(`${key}.title`)}
+            intro={s(`${key}.intro`)}
+            offset={entry?.offset}
+            introPlaceholder={entry?.placeholderIntro}
+          >
+            {entry ? <entry.Content /> : undefined}
+          </SectionShell>
+        );
+      })}
     </main>
   );
 }

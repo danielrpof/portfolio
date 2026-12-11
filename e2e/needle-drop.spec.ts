@@ -203,52 +203,110 @@ test.describe('replay', () => {
     await page.reload();
     expect(await readAtDcl()).toBe(false);
   });
+});
 
-  // The site has one page per locale for now, so replacing the hero with a
-  // clone stands in for coming back to the homepage from another page in the
-  // same locale: that navigation keeps <html> and its attributes, so removing
-  // the attribute is the only thing that stops a replay. The locale-switch test
-  // above covers the return across locales. A real back-navigation test comes
-  // with the first second page.
-  test('a re-created hero runs no animation once the drop has settled', async ({
-    page,
-  }) => {
-    const readAtDcl = await needleDropAtDcl(page);
-    await page.goto('/en');
-    expect(await readAtDcl()).toBe(true);
-    await settleNeedleDrop(page);
+// Coming back to the homepage from another page of the same locale keeps
+// <html> and its attributes, so the drop must end before the hero goes away or
+// the hero built on the way back would replay it.
+test.describe('back navigation from the case study', () => {
+  test.use({ reducedMotion: 'no-preference' });
 
-    const recreateHero = () =>
-      page.evaluate(
-        () =>
-          new Promise<void>((resolve) => {
-            const hero = document.querySelector('[data-hero]')!;
-            hero.replaceWith(hero.cloneNode(true));
-            requestAnimationFrame(() => resolve());
-          }),
+  for (const locale of locales) {
+    const m = messages[locale];
+    const home = new RegExp(`^/${locale}/?$`);
+    const caseStudyPath = `/${locale}/projects/drop-tracker`;
+
+    // Follows the section's own link to the case study and waits for the page.
+    async function openCaseStudy(page: Page) {
+      await page
+        .locator('#drop-tracker')
+        .getByRole('link', { name: m.DropTracker.caseStudy })
+        .click();
+      await page.waitForURL((url) => url.pathname === caseStudyPath);
+      await expect(
+        page.getByRole('heading', { level: 1, name: m.CaseStudy.title }),
+      ).toBeVisible();
+    }
+
+    async function goBackHome(page: Page) {
+      await page.goBack();
+      await page.waitForURL((url) => home.test(url.pathname));
+      await expect(page.locator('[data-hero]')).toBeVisible();
+    }
+
+    test(`returns to a hero at rest after the drop has settled on /${locale}`, async ({
+      page,
+    }) => {
+      const readAtDcl = await needleDropAtDcl(page);
+      await page.goto(`/${locale}`);
+      expect(await readAtDcl()).toBe(true);
+      await settleNeedleDrop(page);
+
+      await openCaseStudy(page);
+      await goBackHome(page);
+
+      expect(await dropOn(page)).toBe(false);
+      expect(await heroAnimations(page)).toBe(0);
+    });
+
+    test(`returns to a hero at rest when the visitor left mid-drop on /${locale}`, async ({
+      page,
+    }) => {
+      // Records whether the drop was still running when the click landed. The
+      // window survives the in-app navigation, so the value can be read after.
+      await page.addInitScript(() => {
+        document.addEventListener(
+          'click',
+          () => {
+            (window as unknown as { __dropAtClick: boolean }).__dropAtClick =
+              document.documentElement.hasAttribute('data-needle-drop');
+          },
+          true,
+        );
+      });
+      await page.goto(`/${locale}`);
+
+      // Hydrated: the click is now an in-app navigation, and it must really
+      // happen mid-drop; a machine too slow for that fails here instead of
+      // passing without testing anything.
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-motion-ready',
+        '',
+      );
+      expect(await dropOn(page)).toBe(true);
+
+      await openCaseStudy(page);
+      expect(
+        await page.evaluate(
+          () =>
+            (window as unknown as { __dropAtClick?: boolean }).__dropAtClick,
+        ),
+      ).toBe(true);
+
+      await goBackHome(page);
+      expect(await dropOn(page)).toBe(false);
+      expect(await heroAnimations(page)).toBe(0);
+    });
+
+    // Negative control: with the attribute set on the case study page, the hero
+    // built on the way back does animate, so the count in the tests above can
+    // see a replay. The attribute is set on the other page because that is the
+    // moment it would have to survive for a replay to happen.
+    test(`counts a replay when the drop is left switched on, on /${locale}`, async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await settleNeedleDrop(page);
+
+      await openCaseStudy(page);
+      await page.evaluate(() =>
+        document.documentElement.setAttribute('data-needle-drop', ''),
       );
 
-    await recreateHero();
-    expect(await heroAnimations(page)).toBe(0);
-
-    // Negative control: with the attribute back, the same re-creation does
-    // animate, so the count above can see a replay. The client piece's 2.8s
-    // backstop may still be pending and would remove the attribute again, so
-    // the attribute, the re-creation and the count share one synchronous step;
-    // getAnimations() brings styles up to date, so the new animations exist.
-    const replayed = await page.evaluate(() => {
-      document.documentElement.setAttribute('data-needle-drop', '');
-      const hero = document.querySelector('[data-hero]')!;
-      const clone = hero.cloneNode(true) as Element;
-      hero.replaceWith(clone);
-      return document.getAnimations().filter((animation) => {
-        if (animation.playState === 'finished') return false;
-        const target = (animation.effect as KeyframeEffect | null)?.target;
-        return target instanceof Element && clone.contains(target);
-      }).length;
+      await goBackHome(page);
+      await expect.poll(() => heroAnimations(page)).toBeGreaterThan(0);
     });
-    expect(replayed).toBeGreaterThan(0);
-  });
+  }
 });
 
 // The hero at rest: every animated part opaque and unmoved, and the live dot's

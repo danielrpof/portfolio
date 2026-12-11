@@ -34,6 +34,11 @@
   --nowbar-gap: 0.5rem;
   --measure-body: 62ch;
   --measure-intro: 58ch;
+  --card-min: 22rem;
+
+  /* Media aspect ratios */
+  --ratio-video: 16 / 9;
+  --ratio-shot: 4 / 3;
 
   /* Type: sizes */
   --text-h1: clamp(2.25rem, 1.5rem + 3.2vw, 3.625rem);

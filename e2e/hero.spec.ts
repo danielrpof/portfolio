@@ -249,7 +249,7 @@ test.describe('/en cover art', () => {
     });
     // Per-letter inline-blocks lose kerning pairs. About 1.5px on Windows,
     // about 2px on CI's Linux Chromium at the 58px desktop size. 2.5px is
-    // still well under a visible change (owner decision, D-18).
+    // still well under a visible change (owner decision).
     expect(Math.abs(widthsPx.split - widthsPx.whole)).toBeLessThanOrEqual(2.5);
   });
 });
@@ -359,7 +359,7 @@ test.describe('notification', () => {
   for (const locale of locales) {
     const m = messages[locale];
     const card = (page: Page) =>
-      page.getByRole('article', { name: m.Notification.label });
+      page.getByRole('article', { name: m.Notification.labels.guest_feature });
 
     test(`the alert shows its text, hides its marker and holds nothing focusable on /${locale}`, async ({
       page,
@@ -444,7 +444,10 @@ test.describe('notification', () => {
               headlineLeft: headline.getBoundingClientRect().left,
             };
           },
-          { navLabel: m.Tracklist.label, cardLabel: m.Notification.label },
+          {
+            navLabel: m.Tracklist.label,
+            cardLabel: m.Notification.labels.guest_feature,
+          },
         );
 
         expect(layout.navFirst).toBe(true);
@@ -487,7 +490,7 @@ test.describe('notification', () => {
             width: article.getBoundingClientRect().width,
             maxWidth: parseFloat(getComputedStyle(article).maxWidth),
           };
-        }, m.Notification.label);
+        }, m.Notification.labels.guest_feature);
 
         expect(result.titleLength).toBe(256);
         expect(result.bodyLength).toBe(1024);
@@ -502,7 +505,7 @@ test.describe('notification', () => {
     page,
   }) => {
     await open(page, 'es', 320, 568);
-    const label = es.Notification.label;
+    const label = es.Notification.labels.guest_feature;
     await expect(page.getByRole('article', { name: label })).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => true));
     // Test-only field group, added before Type as the component orders it.
