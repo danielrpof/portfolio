@@ -1,13 +1,16 @@
 import { createRequire } from 'node:module';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import pages from '../pages.json';
 import { needleDropAtDcl, settleNeedleDrop } from './needle-drop-helpers';
 
 // Axe must audit WCAG A and AA, including the 2.2 AA rules. The non-vacuity
 // tests below prove this list really selects rules and catches violations.
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-const locales = ['en', 'es'] as const;
+// Every page the site serves. The home pages carry the hero and the Now
+// viewing bar; the other pages have neither.
+const homePages = pages.filter((page) => /^\/(en|es)$/.test(page));
 
 const audit = (page: Page) => new AxeBuilder({ page }).withTags(TAGS).analyze();
 
@@ -26,9 +29,9 @@ const describeViolations = (results: AxeResults) =>
 test.describe('reduced motion: all entrance content is present', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  for (const locale of locales) {
-    test(`axe finds no violations on /${locale}`, async ({ page }) => {
-      await page.goto(`/${locale}`);
+  for (const url of pages) {
+    test(`axe finds no violations on ${url}`, async ({ page }) => {
+      await page.goto(url);
       await fontsReady(page);
 
       const results = await audit(page);
@@ -72,15 +75,21 @@ const animationsSettled = (page: Page) =>
 test.describe('motion allowed, after the needle drop settles', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  for (const locale of locales) {
-    test(`axe finds no violations on /${locale}`, async ({ page }) => {
-      // The probe proves the drop really played, so the audit is of the hero
-      // it left behind, not of a hero that was at rest all along.
-      const readAtDcl = await needleDropAtDcl(page);
-      await page.goto(`/${locale}`);
-      expect(await readAtDcl()).toBe(true);
-      await fontsReady(page);
-      await settleNeedleDrop(page);
+  for (const url of pages) {
+    test(`axe finds no violations on ${url}`, async ({ page }) => {
+      if (homePages.includes(url)) {
+        // The probe proves the drop really played, so the audit is of the hero
+        // it left behind, not of a hero that was at rest all along.
+        const readAtDcl = await needleDropAtDcl(page);
+        await page.goto(url);
+        expect(await readAtDcl()).toBe(true);
+        await fontsReady(page);
+        await settleNeedleDrop(page);
+      } else {
+        // No hero on this page, so there is no drop to wait for.
+        await page.goto(url);
+        await fontsReady(page);
+      }
       await animationsSettled(page);
 
       const results = await audit(page);
@@ -92,8 +101,8 @@ test.describe('motion allowed, after the needle drop settles', () => {
 });
 
 for (const viewport of viewports) {
-  for (const locale of locales) {
-    test.describe(`bar open on /${locale} at ${viewport.name}`, () => {
+  for (const url of homePages) {
+    test.describe(`bar open on ${url} at ${viewport.name}`, () => {
       test.use({
         viewport: { width: viewport.width, height: viewport.height },
       });
@@ -101,7 +110,7 @@ for (const viewport of viewports) {
       test('axe finds no violations with the section list open', async ({
         page,
       }) => {
-        await page.goto(`/${locale}`);
+        await page.goto(url);
         await fontsReady(page);
         // The hero's needle drop plays on this fresh page; let it end first.
         await settleNeedleDrop(page);

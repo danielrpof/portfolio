@@ -11,15 +11,19 @@ export type DropNotificationProps = {
   marker: string;
   title: string;
   artist: string;
-  body: ReactNode;
+  body?: ReactNode;
   detectedAt: string;
   releaseDate?: string;
   extraFields?: { label: string; value: ReactNode }[];
   pulse?: boolean;
+  placeholder?: boolean;
 };
 
 // A text-only rendering of one drop-tracker alert, shared by later sections.
 // Only the hero passes `pulse`, which marks the dot as the intro's last element.
+// `body` is optional: an alert without one shows no paragraph. `placeholder`
+// marks stand-in data so it can never pass for a real alert: the card carries
+// a visible note saying so.
 // Fields follow the alert's own order: Artist, extra fields, Release date, Type.
 export async function DropNotification({
   eventType,
@@ -31,12 +35,20 @@ export async function DropNotification({
   releaseDate,
   extraFields,
   pulse = false,
+  placeholder = false,
 }: DropNotificationProps) {
   const t = await getTranslations('Notification');
   const locale = await getLocale();
 
   return (
-    <article className={styles.card} aria-label={t('label')}>
+    <article
+      className={styles.card}
+      aria-label={t(`labels.${eventType}`)}
+      data-placeholder={placeholder ? '' : undefined}
+    >
+      {placeholder ? (
+        <p className={styles.placeholderNote}>{t('placeholderNote')}</p>
+      ) : null}
       <p className={styles.titleRow}>
         <span
           className={styles.dot}
@@ -48,7 +60,7 @@ export async function DropNotification({
           {title}
         </span>
       </p>
-      <p className={styles.body}>{body}</p>
+      {body ? <p className={styles.body}>{body}</p> : null}
       <dl className={styles.fields}>
         <div>
           <dt>{t('artist')}</dt>

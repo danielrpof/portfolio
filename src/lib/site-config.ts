@@ -15,6 +15,9 @@ export type SiteConfig = {
     en: string;
     es: string;
   };
+  // True while the CV files are stand-ins. The CV links carry a placeholder
+  // marker for as long as it is, and the launch guard fails a launch on it.
+  placeholderCv: boolean;
 };
 
 export const siteConfig = {
@@ -29,4 +32,5 @@ export const siteConfig = {
     en: '/cv/daniel-restrepo-cv-en.pdf',
     es: '/cv/daniel-restrepo-cv-es.pdf',
   },
+  placeholderCv: true,
 } as const satisfies SiteConfig;

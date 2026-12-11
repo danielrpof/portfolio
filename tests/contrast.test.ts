@@ -74,7 +74,7 @@ const pairs: [string, string, number][] = [
   ['--hi', '--surface', 10.78],
 ];
 
-describe('UI-SPEC contrast table (read from tokens.css)', () => {
+describe('design contract contrast table (read from tokens.css)', () => {
   it.each(pairs)('%s on %s is %d', (fg, bg, expected) => {
     const r = ratioRgb(rgb(fg), rgb(bg));
     expect(round(r)).toBe(expected);

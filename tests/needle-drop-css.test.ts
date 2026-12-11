@@ -299,7 +299,7 @@ describe('needle-drop keyframes', () => {
       },
     ],
   ] as const)(
-    '%s declares %s with the UI-SPEC steps',
+    '%s declares %s with the design contract steps',
     (file, name, expected) => {
       const { declared, steps } = keyframeSteps(file, name);
       expect(declared).toBe(1);

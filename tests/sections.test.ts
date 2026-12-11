@@ -1,7 +1,10 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SectionShell } from '@/components/SectionShell/SectionShell';
+import shellStyles from '@/components/SectionShell/SectionShell.module.css';
 import { headingId, sections } from '@/lib/sections';
 import en from '@/messages/en.json';
 import es from '@/messages/es.json';
@@ -99,5 +102,101 @@ describe('SectionShell', () => {
     expect(
       intro!.compareDocumentPosition(child) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('drops the empty shell and wraps the children in the content div', () => {
+    const { container, getByTestId } = setup();
+    const section = container.querySelector('section');
+    expect(section?.classList.contains(shellStyles.empty)).toBe(false);
+    const wrapper = getByTestId('child').parentElement;
+    expect(wrapper?.classList.contains(shellStyles.content)).toBe(true);
+    expect(wrapper?.classList.contains(shellStyles.contentProse)).toBe(false);
+    expect(wrapper?.parentElement?.classList.contains('wrap')).toBe(true);
+  });
+
+  it('keeps the empty shell, and no content div, when there are no children', () => {
+    const { container } = render(
+      createElement(SectionShell, {
+        id: 'contact',
+        title: 'Contact',
+        intro: 'Intro line.',
+      }),
+    );
+    const section = container.querySelector('section');
+    expect(section?.classList.contains(shellStyles.empty)).toBe(true);
+    expect(container.querySelector(`.${shellStyles.content}`)).toBeNull();
+    expect(container.querySelector(`.${shellStyles.contentProse}`)).toBeNull();
+  });
+
+  it('marks the intro as a placeholder only when asked to', () => {
+    const intro = (extra: Record<string, unknown>) =>
+      render(
+        createElement(
+          SectionShell,
+          { id: 'skills', title: 'Skills', intro: 'Intro line.', ...extra },
+          createElement('p', null, 'Later content'),
+        ),
+      ).container.querySelector('[data-entrance-intro]');
+
+    expect(intro({})?.hasAttribute('data-placeholder')).toBe(false);
+    cleanup();
+    expect(
+      intro({ introPlaceholder: true })?.hasAttribute('data-placeholder'),
+    ).toBe(true);
+  });
+
+  it('uses the prose wrapper for a prose offset', () => {
+    const { container, getByTestId } = render(
+      createElement(
+        SectionShell,
+        { id: 'about', title: 'About', intro: 'Intro line.', offset: 'prose' },
+        createElement('p', { 'data-testid': 'child' }, 'Later content'),
+      ),
+    );
+    const wrapper = getByTestId('child').parentElement;
+    expect(wrapper?.classList.contains(shellStyles.contentProse)).toBe(true);
+    expect(wrapper?.classList.contains(shellStyles.content)).toBe(false);
+    expect(
+      container.querySelector('section')?.classList.contains(shellStyles.empty),
+    ).toBe(false);
+  });
+});
+
+// What each section shows is mapped next to the page, so the registry stays
+// plain data that client code can import without pulling a section in.
+describe('section content structure', () => {
+  const root = resolve(__dirname, '..', 'src');
+
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return sourceFiles(path);
+      return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name)
+        ? [path]
+        : [];
+    });
+  }
+
+  it('keeps the registry free of component imports', () => {
+    const source = readFileSync(join(root, 'lib', 'sections.ts'), 'utf8');
+    const imports = source.match(/^import .*$/gm) ?? [];
+    expect(imports.length).toBeGreaterThan(0);
+    for (const line of imports) {
+      expect(line).not.toMatch(/components\/|\.tsx|react/);
+    }
+  });
+
+  it('lets no client component import a section content component', () => {
+    const files = sourceFiles(root);
+    const clients = files.filter((file) =>
+      /^\s*['"]use client['"]/.test(readFileSync(file, 'utf8')),
+    );
+    // The scan must see client components, or it would pass on nothing.
+    expect(clients.length).toBeGreaterThan(0);
+    for (const file of clients) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(
+        /import [^;]*(DropTrackerSection)/,
+      );
+    }
   });
 });

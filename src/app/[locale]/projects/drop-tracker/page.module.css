@@ -1,0 +1,30 @@
+.stub {
+  padding-block: var(--space-3xl);
+}
+
+@media (min-width: 860px) {
+  .stub {
+    padding-block: var(--space-4xl);
+  }
+}
+
+/* The back link is inline-flex, so the column keeps it as wide as its text. */
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.title {
+  max-inline-size: 16ch;
+  margin-block: var(--space-lg) 0;
+}
+
+.body {
+  max-inline-size: var(--measure-body);
+  margin-block: var(--space-md) 0;
+}
+
+.repo {
+  margin-block: var(--space-lg) 0;
+}

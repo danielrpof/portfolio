@@ -1,0 +1,62 @@
+/* Four credit columns: 2 x 2 on phones, never stacked, and four across from
+   860px. Backend has one item fewer, so its bottom rule ends one row early. */
+.credits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl) var(--space-lg);
+}
+
+.group {
+  min-inline-size: 0;
+}
+
+.group:nth-child(1) {
+  --i: 0;
+}
+
+.group:nth-child(2) {
+  --i: 1;
+}
+
+.group:nth-child(3) {
+  --i: 2;
+}
+
+.group:nth-child(4) {
+  --i: 3;
+}
+
+.heading {
+  padding-block-end: var(--space-md);
+  font-size: var(--text-body);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  font-synthesis: none;
+  text-wrap: balance;
+}
+
+.skillList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--border);
+}
+
+.skillList li {
+  border-block-end: var(--border);
+}
+
+/* The link fills its row, so the whole row is the target and a wrapped label
+   (GitHub Actions at 320px) grows the row. */
+.skillList a {
+  display: flex;
+  min-block-size: var(--hit);
+  line-height: var(--leading-tight);
+}
+
+@media (min-width: 860px) {
+  .credits {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--space-xl);
+  }
+}

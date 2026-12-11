@@ -95,7 +95,7 @@ Daniel picked Next.js after the constraints of Vercel hosting, mainstream tech a
    - A simple layer diagram: React UI → Go API → Postgres → Discord, with deployment underneath (Docker, GitHub Actions, Terraform, Azure).
    - Tech tags: React, TypeScript, Go, PostgreSQL, Docker, GitHub Actions, Terraform, Azure.
    - Links: repo, case study.
-4. **How I work:** a short strip with a line like *"Built with a team-grade workflow: PR reviews, CI quality gates, design records."* Each point links to proof in the drop-tracker repo.
+4. **How I work:** a short strip with a line like *"Built with a team-grade workflow: every change is a pull request, CI quality gates block the merge, and decisions are written down as design records."* Each point links to proof in the drop-tracker repo. Claim only what the linked proof shows.
 5. **Other projects:** `go-automation-runner` (a containerized Go jobs API with API-key auth). `nugget` (a personal finance tracker with auto-update, private repo) only if Daniel approves, as screenshots without a code link.
 6. **Skills:** grouped as Frontend / Backend / Data / Cloud & DevOps. Each item links to where it shows up in Daniel's code. Lead with what full stack postings ask for (React, TypeScript, Go, REST, PostgreSQL, Docker), then cloud tools.
 7. **About:** 8th semester, what Daniel is looking for, based in **Medellín, Colombia**, open to remote.
@@ -107,7 +107,7 @@ Class lab repos are left off, or covered by one line about data coursework.
 ### 5.5 Content — drop-tracker case study page
 Sections: problem → demo (video) → architecture → CI pipeline → infrastructure (Terraform on Azure, GitHub OIDC, plus the managed-identity workaround when the university tenant blocked app registrations, and the apply → smoke test → destroy design) → key decisions (from its ADRs) → bugs found and fixed (e.g. the passphrase gate bypass and the DSN leak in logs) → what's next.
 
-Source material lives in the drop-tracker repo: `docs/adr/`, `.github/workflows/full-pipeline.yml`, `infra/`, `cmd/migration-check/`, `docs/api/status-contract.md`, `.planning/debug/resolved/`.
+Source material lives in the drop-tracker repo: `docs/adr/`, `.github/workflows/full-pipeline.yml`, `infra/`, `cmd/migration-check/`, `docs/api/status-contract.md`, and its resolved debugging notes.
 
 ### 5.6 Demo assets
 - Record the video and screenshots from drop-tracker running **locally via `docker-compose`**. No Azure deployment is needed.
@@ -170,7 +170,7 @@ Source material lives in the drop-tracker repo: `docs/adr/`, `.github/workflows/
 - **Contact form:** explicit success and error states in the site's voice, a hidden honeypot field, and server-side validation. Errors say what went wrong and how to fix it.
 - **404 page:** plain wording and a link home, styled like the rest of the site, in both languages.
 - **Case study page layout:** designed later with a mockup. Starting direction: a narrow reading column, with the CI pipeline diagram (inline SVG) as the page's standout visual.
-- **Repo hygiene:** local development tooling (AI agent configuration, skills and planning notes) is git-ignored, so the public repo contains only the site, its docs and its CI.
+- **Repo hygiene:** local development tooling and working notes are git-ignored, so the public repo contains only the site, its docs and its CI.
 
 ## 6. Left to the builder
 

@@ -1,0 +1,295 @@
+/* One column on phones, in reading order. From 860px the cells sit in two
+   columns, set at the end of this file. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-2xl);
+}
+
+/* Entrance order on phones follows the reading order: the video, the alert,
+   the screenshots, then the diagram and the tags and links. The desktop values
+   are set with the grid areas below. The card keeps its own maximum width. */
+.videoBlock {
+  --i: 0;
+}
+
+.notif {
+  --i: 1;
+}
+
+.diagram {
+  --i: 3;
+}
+
+.meta {
+  --i: 3;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+}
+
+.tags li {
+  overflow-wrap: anywhere;
+}
+
+.tags li:not(:last-child)::after {
+  content: ',';
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-lg);
+  margin-block-start: var(--space-md);
+}
+
+.caseStudy {
+  font-weight: 600;
+}
+
+/* The layer list. Each row is a filled bar; the stems and arrowheads between
+   rows are drawn outside the row boxes, so nothing here may clip. */
+.layers {
+  display: grid;
+  row-gap: var(--space-md);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.layers li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+  min-block-size: var(--hit);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+}
+
+.role {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+.credit {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Stem and arrowhead between a row and the one above it. They carry no text,
+   so assistive technology sees only the list. */
+.layers li:not(:first-child, .deploy)::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-md));
+  inset-inline-start: var(--space-lg);
+  inline-size: 1px;
+  block-size: calc(var(--space-md) - var(--space-xs));
+  background: var(--muted);
+}
+
+.layers li:not(:first-child, .deploy)::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-xs));
+  inset-inline-start: calc(var(--space-lg) - var(--space-xs));
+  inline-size: 0;
+  block-size: 0;
+  border-inline: var(--space-xs) solid transparent;
+  border-block-start: var(--space-xs) solid var(--muted);
+}
+
+/* How it ships is not a layer of the running product: dashed, no fill, no
+   stem, and set a little apart. */
+.layers li.deploy {
+  margin-block-start: var(--space-sm);
+  padding: calc(var(--space-sm) - 1px) calc(var(--space-md) - 1px);
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+
+.deploy .credit {
+  font-weight: 400;
+}
+
+/* The text description under the video. It opens at once, with no height
+   animation, and grows the page only when the visitor asks it to. */
+.description {
+  margin-block-start: var(--space-sm);
+}
+
+.description summary {
+  display: flex;
+  align-items: center;
+  column-gap: var(--space-xs);
+  min-block-size: var(--hit);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* A turned square drawn with two borders: it points right when closed and
+   down when open. It carries no text, so assistive technology never sees it. */
+.description summary::before {
+  content: '';
+  flex: none;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  border-inline-end: 2px solid var(--muted);
+  border-block-end: 2px solid var(--muted);
+  transform: rotate(-45deg);
+}
+
+.description[open] summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .description summary::before {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+}
+
+@media (hover: hover) {
+  .description summary:hover {
+    color: var(--hi);
+  }
+
+  .description summary:hover::before {
+    border-color: var(--hi);
+  }
+}
+
+.description summary:active {
+  color: var(--head);
+}
+
+.description p {
+  max-inline-size: var(--measure-body);
+  margin: 0;
+  padding-block: var(--space-sm) var(--space-md);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+}
+
+/* The two screenshots stack on phones, each at the full content width. */
+.shots {
+  --i: 2;
+
+  display: grid;
+  gap: var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shot {
+  position: relative;
+}
+
+/* The image is its own frame and reserves its ratio through its width and
+   height attributes before the file loads. */
+.shotImage {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: var(--ratio-shot);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+/* The words on a placeholder are HTML, never part of the image file. */
+.plate {
+  position: absolute;
+  inset-block-end: var(--space-md);
+  inset-inline-start: var(--space-md);
+  max-inline-size: calc(100% - 2 * var(--space-md));
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+}
+
+.plateName,
+.plateNote {
+  display: block;
+}
+
+.plateName {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.plateNote {
+  color: var(--muted);
+}
+
+/* Video-led layout. The video spans the two upper rows of the left column, the
+   diagram and the tags and links stack beside it, and the screenshots and the
+   alert share the last row. The empty space under the video is expected. */
+@media (min-width: 860px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-areas:
+      'video diagram'
+      'video meta'
+      'shots notif';
+    gap: var(--space-xl) var(--space-2xl);
+    align-items: start;
+  }
+
+  .videoBlock {
+    grid-area: video;
+  }
+
+  .diagram {
+    --i: 1;
+
+    grid-area: diagram;
+  }
+
+  .meta {
+    --i: 2;
+
+    grid-area: meta;
+  }
+
+  .shots {
+    --i: 3;
+
+    grid-area: shots;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .notif {
+    --i: 3;
+
+    grid-area: notif;
+  }
+}

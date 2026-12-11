@@ -14,6 +14,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // The projects index has no page of its own: it lands on the section that
+  // lists the projects. Temporary, so a real index can replace it later.
+  async redirects() {
+    return [
+      {
+        source: '/:locale(en|es)/projects',
+        destination: '/:locale#other-projects',
+        permanent: false,
+      },
+    ];
+  },
 };
 
 const withNextIntl = createNextIntlPlugin();

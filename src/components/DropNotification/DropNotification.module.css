@@ -8,6 +8,16 @@
   box-shadow: var(--shadow-float);
 }
 
+/* The visible mark of a stand-in alert, above everything else in the card. */
+.placeholderNote {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
 .titleRow {
   display: flex;
   align-items: center;

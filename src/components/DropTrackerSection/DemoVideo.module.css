@@ -1,0 +1,54 @@
+/* No overflow clipping here: the keyboard focus ring is drawn outside the
+   video and must not be cut off. */
+.player {
+  position: relative;
+}
+
+/* The video is its own frame, and its ratio is reserved before any byte of
+   media arrives. */
+.video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: var(--ratio-video);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+/* The label and the failure line sit top left, well clear of the native
+   controls along the bottom, and never take a click. The hidden attribute
+   keeps its default display: none. */
+.videoLabel,
+.videoError {
+  position: absolute;
+  inset-block-start: var(--space-md);
+  inset-inline-start: var(--space-md);
+  max-inline-size: calc(100% - 2 * var(--space-md));
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.videoLabel {
+  font-weight: 600;
+}
+
+.videoError {
+  font-weight: 400;
+}
+
+/* The failure line is a live region and stays in the page while it is empty,
+   so a screen reader announces the text when it arrives. Empty, it draws
+   nothing: no box, no padding. */
+.videoError:empty {
+  padding: 0;
+  background: none;
+}

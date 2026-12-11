@@ -1,0 +1,33 @@
+name: Proof links
+
+# The links from this site into the author's own code are pinned to commits,
+# but a pin can stop being reachable, or a file can disappear, without any
+# change here (a rewritten history, a renamed or private repository). CI checks
+# the links when this repository changes; this run checks them on a schedule
+# and on demand. It uses only the workflow's built-in token, which can read
+# public repositories.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof-links:
+    name: proof-links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check proof targets exist at their pinned commits
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-proof-links.mts

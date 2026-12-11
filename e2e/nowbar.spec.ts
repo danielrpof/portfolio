@@ -239,6 +239,36 @@ for (const locale of locales) {
         '0px',
       );
     });
+
+    test('is gone from the case study after a soft navigation, and back on the way home', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-motion-ready',
+        '',
+      );
+      await putOnLine(page, sections[0].id);
+      await expect(button(page, locale)).toBeVisible();
+
+      await page
+        .locator('#drop-tracker')
+        .getByRole('link', { name: m.DropTracker.caseStudy })
+        .click();
+      await page.waitForURL(
+        (url) => url.pathname === `/${locale}/projects/drop-tracker`,
+      );
+      await expect(
+        page.getByRole('heading', { level: 1, name: m.CaseStudy.title }),
+      ).toBeVisible();
+      await expect(page.locator('[data-nowbar]')).toHaveCount(0);
+
+      await page.goBack();
+      await page.waitForURL((url) => url.pathname === `/${locale}`);
+      await expect(page.locator('[data-hero]')).toBeVisible();
+      await putOnLine(page, sections[0].id);
+      await expect(button(page, locale)).toBeVisible();
+    });
   });
 
   test.describe(`/${locale} Now viewing bar on a phone`, () => {

@@ -64,7 +64,7 @@ describe('grain layer', () => {
     ).toBe('sRGB');
   });
 
-  it('caps the alpha row at 0.04 (UI-SPEC ceiling 0.05)', () => {
+  it('caps the alpha row at 0.04 (design contract ceiling 0.05)', () => {
     const matrix = grainSvg().querySelector('feColorMatrix');
     expect(matrix?.getAttribute('type')).toBe('matrix');
     const values = (matrix?.getAttribute('values') ?? '')

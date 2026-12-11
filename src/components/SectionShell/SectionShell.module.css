@@ -1,6 +1,10 @@
 .section {
   border-block-start: var(--border);
   padding-block: var(--space-3xl);
+}
+
+/* A section with no content yet keeps the full-height empty shell. */
+.empty {
   min-block-size: 80svh;
 }
 
@@ -14,6 +18,14 @@
 .headingMask:has(> h2:focus-visible) {
   outline: var(--ring-width) solid var(--hi);
   outline-offset: var(--ring-offset);
+}
+
+.content {
+  margin-block-start: var(--space-2xl);
+}
+
+.contentProse {
+  margin-block-start: var(--space-lg);
 }
 
 .intro {
@@ -30,5 +42,9 @@
 
   .intro {
     margin-block-start: var(--space-lg);
+  }
+
+  .content {
+    margin-block-start: var(--space-3xl);
   }
 }
