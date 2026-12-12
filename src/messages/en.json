@@ -48,7 +48,7 @@
     },
     "contact": {
       "title": "Contact",
-      "intro": "Send me a message, or reach me on LinkedIn or GitHub."
+      "intro": "Send me a message, or reach me by email, LinkedIn or GitHub."
     }
   },
   "DropTracker": {
@@ -155,6 +155,44 @@
     "where": "{target, select, dropTracker {, see code in drop-tracker on GitHub} runner {, see code in go-automation-runner on GitHub} portfolio {, see code in the portfolio repository on GitHub} pullRequest {, see pull request {number} in drop-tracker on GitHub} other {}}",
     "repoAt": ", {repo} on GitHub",
     "newTab": "(opens in a new tab)"
+  },
+  "Contact": {
+    "hint": "All fields are required.",
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "message": "Message"
+    },
+    "errors": {
+      "name": {
+        "empty": "Add your name so I know who to reply to.",
+        "tooLong": "Use {max} characters or fewer for your name."
+      },
+      "email": {
+        "empty": "Add your email so I can reply.",
+        "malformed": "Check your email: it needs an @ and a domain.",
+        "tooLong": "Use {max} characters or fewer for your email."
+      },
+      "message": {
+        "empty": "Add a message so I know what you need.",
+        "tooLong": "Shorten the message to {max} characters or fewer."
+      }
+    },
+    "send": "Send message",
+    "sending": "Sending…",
+    "replyTime": "I usually reply within two working days.",
+    "failure": "Your message didn't go through. Nothing you typed is lost: try again, or use the email, LinkedIn or GitHub links.",
+    "thanks": {
+      "title": "Thanks, {name}. Your message is on its way.",
+      "another": "Send another message"
+    },
+    "honeypotLabel": "Leave this field empty",
+    "direct": {
+      "heading": "Reach me directly",
+      "email": "Email",
+      "linkedin": "LinkedIn",
+      "github": "GitHub"
+    }
   },
   "CaseStudy": {
     "back": "Back to home",

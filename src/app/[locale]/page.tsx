@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { About } from '@/components/About/About';
+import { Contact } from '@/components/Contact/Contact';
 import { DropTrackerSection } from '@/components/DropTrackerSection/DropTrackerSection';
 import { Grooves } from '@/components/Grooves/Grooves';
 import { Hero } from '@/components/Hero/Hero';
@@ -28,7 +29,7 @@ const sectionContent = {
   'other-projects': { Content: OtherProjects },
   skills: { Content: Skills },
   about: { Content: About, offset: 'prose' },
-  contact: null,
+  contact: { Content: Contact },
 } satisfies Record<SectionId, SectionContent | null>;
 
 export default async function HomePage() {

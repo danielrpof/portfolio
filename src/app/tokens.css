@@ -30,6 +30,9 @@
   --wrap-max: 72.5rem;
   --gutter: 1rem;
   --hit: 2.75rem;
+  --textarea-min: 10rem;
+  --textarea-max: 24rem;
+  --action-inline: 12rem;
   --nowbar-h: 3.5rem;
   --nowbar-gap: 0.5rem;
   --measure-body: 62ch;

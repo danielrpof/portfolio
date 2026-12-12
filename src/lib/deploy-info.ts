@@ -7,20 +7,28 @@ export type DeployInfo =
 
 const SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
 
+// The kind decides which email sender runs, so it must not depend on the
+// commit: a production deployment without a verifiable SHA is still production.
+// It also never comes from the Node build mode, because CI's production build
+// without any Vercel variables is a local deployment.
+export function getDeploymentKind(
+  env: Readonly<Record<string, string | undefined>>,
+): DeployKind {
+  const kind = env.VERCEL_ENV;
+  return kind === 'production' || kind === 'preview' ? kind : 'local';
+}
+
 // Pure so tests can pass fixtures. The deployment kind decides which pipeline
 // claim the footer may make; only a production deployment may claim a pass.
+// The footer's commit claim still needs a verifiable SHA to link to.
 export function getDeployInfo(
   env: Readonly<Record<string, string | undefined>>,
   repoUrl: string,
 ): DeployInfo {
-  const kind = env.VERCEL_ENV;
+  const kind = getDeploymentKind(env);
   const sha = env.VERCEL_GIT_COMMIT_SHA;
 
-  if (
-    (kind !== 'production' && kind !== 'preview') ||
-    !sha ||
-    !SHA_PATTERN.test(sha)
-  ) {
+  if (kind === 'local' || !sha || !SHA_PATTERN.test(sha)) {
     return { kind: 'local' };
   }
   return {

@@ -2,6 +2,15 @@ import { createRequire } from 'node:module';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import pages from '../pages.json';
+import { TEST_FAILURE_EMAIL } from '../src/lib/contact-senders';
+import {
+  contactForm,
+  dropMaxLength,
+  fillContact,
+  sendButton,
+  waitForHydration,
+  type Locale,
+} from './contact-helpers';
 import { needleDropAtDcl, settleNeedleDrop } from './needle-drop-helpers';
 
 // Axe must audit WCAG A and AA, including the 2.2 AA rules. The non-vacuity
@@ -133,6 +142,140 @@ for (const viewport of viewports) {
       });
     });
   }
+}
+
+// The contact section in each state it can be in. Every state is set up on the
+// JavaScript path, so the audit sees the section as a visitor sees it after
+// pressing Send. The idle section is already part of the page audits above.
+const contactValid = {
+  name: 'Ana',
+  email: 'ana@example.test',
+  message: 'Hello',
+};
+
+// Scrolls the Contact section onto the 45% line, where the Now viewing bar is
+// shown for it.
+const scrollContactToLine = (page: Page) =>
+  page.evaluate(() => {
+    const top =
+      document.getElementById('contact')!.getBoundingClientRect().top +
+      window.scrollY;
+    window.scrollTo({
+      top: top - window.innerHeight * 0.45 + 2,
+      behavior: 'instant',
+    });
+  });
+
+async function openContact(page: Page, url: string, motionAllowed: boolean) {
+  await page.goto(url);
+  await fontsReady(page);
+  // With motion allowed the hero's needle drop plays on this fresh page.
+  if (motionAllowed) await settleNeedleDrop(page);
+  await waitForHydration(page);
+  await scrollContactToLine(page);
+  await expect(page.locator('[data-nowbar] button')).toBeVisible();
+  await animationsSettled(page);
+}
+
+async function expectNoViolations(page: Page) {
+  await animationsSettled(page);
+  const results = await audit(page);
+  expect(describeViolations(results)).toEqual([]);
+  expect(results.passes.length).toBeGreaterThan(0);
+}
+
+for (const motionAllowed of [false, true]) {
+  test.describe(`contact states, ${motionAllowed ? 'motion allowed' : 'reduced motion'}`, () => {
+    test.use({
+      reducedMotion: motionAllowed ? 'no-preference' : 'reduce',
+      viewport: { width: 1280, height: 800 },
+    });
+
+    for (const url of homePages) {
+      const locale = url.slice(1) as Locale;
+
+      test.describe(url, () => {
+        test('three different error codes shown at once', async ({ page }) => {
+          await openContact(page, url, motionAllowed);
+          await dropMaxLength(page);
+          await fillContact(page, locale, {
+            name: 'a'.repeat(101),
+            email: 'not-an-email',
+            message: '',
+          });
+          await sendButton(page, locale).click();
+          await expect(page.locator('#contact-name-error')).toBeVisible();
+          await expect(page.locator('#contact-email-error')).toBeVisible();
+          await expect(page.locator('#contact-message-error')).toBeVisible();
+
+          await expectNoViolations(page);
+        });
+
+        test('sending', async ({ page }) => {
+          await openContact(page, url, motionAllowed);
+          await fillContact(page, locale, contactValid);
+          let release!: () => void;
+          const gate = new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          await page.route(`**/${locale}`, async (route) => {
+            if (route.request().method() !== 'POST') return route.continue();
+            await gate;
+            return route.continue();
+          });
+          await sendButton(page, locale).click();
+          await expect(
+            contactForm(page).getByRole('button', { disabled: true }),
+          ).toBeVisible();
+
+          try {
+            await expectNoViolations(page);
+          } finally {
+            release();
+          }
+        });
+
+        test('thanked', async ({ page }) => {
+          await openContact(page, url, motionAllowed);
+          await fillContact(page, locale, contactValid);
+          await sendButton(page, locale).click();
+          await expect(page.locator('#contact-thanks')).toBeFocused();
+
+          await expectNoViolations(page);
+        });
+
+        test('failed', async ({ page }) => {
+          await openContact(page, url, motionAllowed);
+          await fillContact(page, locale, {
+            ...contactValid,
+            email: TEST_FAILURE_EMAIL,
+          });
+          await sendButton(page, locale).click();
+          await expect(page.locator('#contact-failure')).toBeFocused();
+
+          await expectNoViolations(page);
+        });
+
+        test('a field focused, with the bar shown and then hidden', async ({
+          page,
+        }) => {
+          await openContact(page, url, motionAllowed);
+          await expect(page.locator('[data-nowbar] > div')).toHaveCSS(
+            'opacity',
+            '1',
+          );
+          await expectNoViolations(page);
+
+          await page.locator('#contact-name').focus();
+          await expect(page.locator('[data-nowbar] > div')).toHaveCSS(
+            'opacity',
+            '0',
+          );
+          await expectNoViolations(page);
+        });
+      });
+    }
+  });
 }
 
 test.describe('the audit cannot pass vacuously', () => {

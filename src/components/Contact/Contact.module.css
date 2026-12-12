@@ -1,0 +1,297 @@
+/* One column on phones, form first, then the Direct links. From 860px the two
+   sit side by side, set at the end of this file. The DOM order never changes. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-2xl);
+}
+
+.formBlock {
+  --i: 0;
+}
+
+.direct {
+  --i: 1;
+}
+
+/* The form and the thank-you share one grid cell, so the section keeps the
+   form's height when the thank-you takes its place. */
+.stage {
+  display: grid;
+}
+
+.stage > * {
+  grid-area: 1 / 1;
+}
+
+.form {
+  position: relative;
+}
+
+.form[data-gone] {
+  visibility: hidden;
+}
+
+.hint,
+.reply {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+.hint {
+  margin-block-end: var(--space-md);
+}
+
+.group + .group {
+  margin-block-start: var(--space-sm);
+}
+
+.label {
+  display: block;
+  margin-block-end: var(--space-sm);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+}
+
+/* The control's own boundary is the 3:1 edge, so the border is --muted, not
+   the hairline colour. The global focus ring is left alone. */
+.field {
+  inline-size: 100%;
+  min-block-size: var(--hit);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--text);
+}
+
+.textarea {
+  block-size: var(--textarea-min);
+  min-block-size: var(--textarea-min);
+  max-block-size: var(--textarea-max);
+  padding: var(--space-md);
+  overflow-y: auto;
+  resize: vertical;
+}
+
+@media (hover: hover) {
+  .field:hover {
+    border-color: var(--text);
+  }
+}
+
+.field:focus-visible {
+  border-color: var(--text);
+}
+
+.field[aria-invalid='true'] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+/* The browser paints autofilled fields light blue; keep the site's fill. */
+.field:autofill {
+  box-shadow: inset 0 0 0 100vmax var(--surface);
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+}
+
+.field:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+/* Always one small line tall, so a message appearing under a field moves
+   nothing. */
+.slot {
+  min-block-size: calc(var(--text-small) * var(--leading-small));
+  margin-block-start: var(--space-xs);
+}
+
+.error {
+  margin: 0;
+  padding-inline-start: var(--space-sm);
+  border-inline-start: var(--space-xs) solid var(--hi);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  margin-block-start: var(--space-md);
+}
+
+.send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--action-inline);
+  min-block-size: var(--hit);
+  padding-inline: var(--space-md);
+  border: 1px solid var(--hi);
+  border-radius: var(--radius-pill);
+  background: var(--hi);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--bg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.send:disabled {
+  border-color: var(--hi);
+  background: var(--hi);
+  color: var(--bg);
+  cursor: progress;
+}
+
+/* The reply line and the failure message share one cell, so the slot is as
+   tall as the taller of the two and a failure moves nothing. */
+.notice {
+  display: grid;
+  margin-block-start: var(--space-md);
+}
+
+.notice > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.notice [data-off] {
+  visibility: hidden;
+}
+
+.failure {
+  padding-inline-start: var(--space-sm);
+  border-inline-start: var(--space-xs) solid var(--hi);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Off-screen, never hidden with display or visibility: simple bots skip a field
+   hidden that way. */
+.trap {
+  position: absolute;
+  inset-inline-start: -9999px;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+}
+
+.thanks {
+  align-self: start;
+  padding-inline-start: var(--space-md);
+  border-inline-start: var(--space-xs) solid var(--hi);
+}
+
+.thanksTitle {
+  max-inline-size: 24ch;
+  margin: 0;
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-size: var(--text-body);
+  font-synthesis: none;
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--head);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.thanks p {
+  margin-block-start: var(--space-sm);
+}
+
+.another {
+  composes: link from '../ProofLink/ProofLink.module.css';
+  margin-block-start: var(--space-sm);
+  font-weight: 600;
+}
+
+.directHeading {
+  margin: 0;
+  padding-block-end: var(--space-md);
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-size: var(--text-body);
+  font-synthesis: none;
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--head);
+  text-wrap: balance;
+}
+
+.directList {
+  margin: 0;
+  padding: 0;
+  border-block-start: var(--border);
+  list-style: none;
+}
+
+.directList li {
+  border-block-end: var(--border);
+}
+
+.directLink {
+  composes: link from '../ProofLink/ProofLink.module.css';
+}
+
+@media (hover: hover) {
+  .send:hover {
+    opacity: 0.88;
+    transition: opacity var(--dur-fast);
+  }
+
+  /* Pressing restores full opacity; it follows the hover rule to win. */
+  .send:active {
+    opacity: 1;
+  }
+}
+
+/* The global link colour would turn the label pale on yellow. */
+.send:active {
+  color: var(--bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .send:active {
+    transform: translateY(1px);
+  }
+
+  /* Only a thank-you that arrived in place carries the attribute, so one
+     rendered by a full-page response never animates. */
+  .thanks[data-arrived] {
+    animation: thanks-in var(--dur-base) var(--ease-out) backwards;
+  }
+}
+
+@keyframes thanks-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (min-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: var(--space-2xl);
+    align-items: start;
+  }
+}
