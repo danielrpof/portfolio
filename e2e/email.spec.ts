@@ -104,7 +104,9 @@ for (const locale of locales) {
       page,
     }) => {
       await page.goto(`/${locale}`);
-      const link = page.getByRole('link', { name: label, exact: true });
+      const link = page
+        .locator('[data-hero]')
+        .getByRole('link', { name: label, exact: true });
       await expect(link).toHaveCount(1);
       await expect(link).toHaveAttribute('href', fallback);
       await expect(link).toHaveText(label);

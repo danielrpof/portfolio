@@ -94,6 +94,24 @@ _Avoid_: CV download, resume button
 Stand-in text or media that marks where real content or owner assets will go. No placeholder remains at launch.
 _Avoid_: Mock, dummy, lorem
 
+## Contact
+
+**Contact form**:
+The three-field form (name, email, message) in the contact section that sends the visitor's message to the owner by email. It works with or without JavaScript.
+_Avoid_: Contact widget, message box, endpoint
+
+**Direct links**:
+The email, LinkedIn and GitHub links beside the contact form, for visitors who would rather not use the form or whose message didn't go through.
+_Avoid_: Social links, contact links, socials
+
+**Honeypot**:
+A field of the contact form that people never see or reach, so only a bot fills it. A submission with it filled is silently discarded: the sender sees the normal success state and no email is sent.
+_Avoid_: Trap field, spam field, CAPTCHA
+
+**Test sender**:
+The stand-in for real email delivery on preview and local deployments. It reports a send as done without sending anything, and it can be told to fail so the failure state can be tested. It never runs on production.
+_Avoid_: Mock sender, fake sender, placeholder
+
 ## Proof
 
 **Proof link**:

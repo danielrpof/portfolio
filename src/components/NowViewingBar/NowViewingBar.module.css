@@ -48,6 +48,15 @@
   border-color: var(--muted);
 }
 
+/* While a contact field (or the failure message) has focus the bar steps
+   aside so it never covers what is being typed. The form is outside this
+   component, so the condition is read from the document; no script is
+   involved and the bar returns by its own rules once focus leaves the form. */
+:global(html:has([data-contact-form]:focus-within)) .bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .button {
   display: flex;
   flex-wrap: wrap;
@@ -259,6 +268,15 @@
   .bar[data-visible]:active {
     transform: translateY(1px);
     transition: none;
+  }
+
+  :global(html:has([data-contact-form]:focus-within)) .bar {
+    transform: translateY(
+      calc(100% + var(--nowbar-gap) + env(safe-area-inset-bottom))
+    );
+    transition:
+      transform var(--dur-exit) var(--ease-standard),
+      opacity var(--dur-exit) var(--ease-standard);
   }
 
   .list {

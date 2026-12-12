@@ -1,8 +1,42 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { footerMessageKey, getDeployInfo } from './deploy-info';
+import {
+  footerMessageKey,
+  getDeployInfo,
+  getDeploymentKind,
+} from './deploy-info';
 
 const REPO = 'https://github.com/example/repo';
 const SHA = '0123456789abcdef0123456789abcdef01234567';
+
+describe('getDeploymentKind', () => {
+  it.each(['production', 'preview'] as const)('maps %s to itself', (kind) => {
+    expect(getDeploymentKind({ VERCEL_ENV: kind })).toBe(kind);
+  });
+
+  it.each(['development', 'staging', '', 'Production', undefined])(
+    'maps VERCEL_ENV %j to local',
+    (value) => {
+      expect(getDeploymentKind({ VERCEL_ENV: value })).toBe('local');
+    },
+  );
+
+  it('maps an empty environment to local', () => {
+    expect(getDeploymentKind({})).toBe('local');
+  });
+
+  it('ignores the commit and the Node build mode', () => {
+    expect(
+      getDeploymentKind({ VERCEL_GIT_COMMIT_SHA: SHA, NODE_ENV: 'production' }),
+    ).toBe('local');
+  });
+
+  it('keeps production without a commit sha while the footer reads local', () => {
+    const env = { VERCEL_ENV: 'production' };
+    expect(getDeploymentKind(env)).toBe('production');
+    expect(getDeployInfo(env, REPO)).toEqual({ kind: 'local' });
+  });
+});
 
 describe('getDeployInfo', () => {
   it.each(['production', 'preview'] as const)(

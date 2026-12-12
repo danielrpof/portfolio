@@ -48,7 +48,7 @@
     },
     "contact": {
       "title": "Contacto",
-      "intro": "Envíame un mensaje o escríbeme por LinkedIn o GitHub."
+      "intro": "Envíame un mensaje o escríbeme por correo, LinkedIn o GitHub."
     }
   },
   "DropTracker": {
@@ -155,6 +155,44 @@
     "where": "{target, select, dropTracker {, ver el código en drop-tracker en GitHub} runner {, ver el código en go-automation-runner en GitHub} portfolio {, ver el código en el repositorio del portafolio en GitHub} pullRequest {, ver el pull request {number} en drop-tracker en GitHub} other {}}",
     "repoAt": ", {repo} en GitHub",
     "newTab": "(se abre en una pestaña nueva)"
+  },
+  "Contact": {
+    "hint": "Todos los campos son obligatorios.",
+    "fields": {
+      "name": "Nombre",
+      "email": "Correo",
+      "message": "Mensaje"
+    },
+    "errors": {
+      "name": {
+        "empty": "Escribe tu nombre para saber a quién responder.",
+        "tooLong": "Usa {max} caracteres o menos en tu nombre."
+      },
+      "email": {
+        "empty": "Escribe tu correo para que pueda responderte.",
+        "malformed": "Revisa tu correo: necesita una @ y un dominio.",
+        "tooLong": "Usa {max} caracteres o menos en tu correo."
+      },
+      "message": {
+        "empty": "Escribe un mensaje para saber qué necesitas.",
+        "tooLong": "Acorta el mensaje a {max} caracteres o menos."
+      }
+    },
+    "send": "Enviar mensaje",
+    "sending": "Enviando…",
+    "replyTime": "Suelo responder en dos días hábiles.",
+    "failure": "Tu mensaje no se envió. No has perdido lo que escribiste: inténtalo de nuevo o usa los enlaces de correo, LinkedIn o GitHub.",
+    "thanks": {
+      "title": "Gracias, {name}. Tu mensaje va en camino.",
+      "another": "Enviar otro mensaje"
+    },
+    "honeypotLabel": "Deja este campo vacío",
+    "direct": {
+      "heading": "Escríbeme directamente",
+      "email": "Correo",
+      "linkedin": "LinkedIn",
+      "github": "GitHub"
+    }
   },
   "CaseStudy": {
     "back": "Volver al inicio",

@@ -71,6 +71,24 @@ const scaleX = async (locator: Locator) =>
     return t === 'none' ? 1 : Number(t.slice(7, -1).split(', ')[0]);
   });
 
+const finishAnimations = (target: Locator) =>
+  target.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
+  );
+
+// Brings the Contact section onto the 45% line so the bar is shown, lets its
+// slide-in finish, then puts focus in the Name field.
+async function focusContactField(page: Page, locale: Locale = 'en') {
+  await putOnLine(page, 'contact');
+  await expect(button(page, locale)).toBeVisible();
+  await finishAnimations(bar(page));
+  await page.locator('#contact-name').focus();
+}
+
+// Moves focus to the Contact heading, which sits outside the form.
+const focusContactHeading = (page: Page) =>
+  page.locator('#contact-title').focus();
+
 for (const locale of locales) {
   const m = messages[locale];
 
@@ -433,6 +451,31 @@ test.describe('motion allowed', () => {
     await expect(bar(page)).toHaveCSS('opacity', '1');
   });
 
+  test('focusing a contact field slides the bar out and blurring brings it back', async ({
+    page,
+  }) => {
+    await page.goto('/en');
+    await focusContactField(page);
+
+    const running = await bar(page).evaluate((el) =>
+      el
+        .getAnimations()
+        .map((a) => (a as CSSTransition).transitionProperty)
+        .sort(),
+    );
+    expect(running).toEqual(['opacity', 'transform']);
+
+    await finishAnimations(bar(page));
+    await expect(bar(page)).toHaveCSS('opacity', '0');
+    await expect(bar(page)).toHaveCSS('pointer-events', 'none');
+
+    await focusContactHeading(page);
+    await finishAnimations(bar(page));
+    await expect(bar(page)).toHaveCSS('opacity', '1');
+    await expect(bar(page)).toHaveCSS('transform', IDENTITY);
+    await expect(bar(page)).toHaveCSS('pointer-events', 'auto');
+  });
+
   test('changing section swaps the label once while the bar is shown', async ({
     page,
   }) => {
@@ -487,4 +530,45 @@ test.describe('reduced motion', () => {
     await settle(page);
     await expect(bar(page)).toHaveCSS('visibility', 'hidden');
   });
+
+  test('focusing a contact field hides the bar with no animation', async ({
+    page,
+  }) => {
+    await page.goto('/en');
+    await focusContactField(page);
+    await settle(page);
+
+    await expect(bar(page)).toHaveCSS('opacity', '0');
+    await expect(bar(page)).toHaveCSS('pointer-events', 'none');
+    expect(await bar(page).evaluate((el) => el.getAnimations().length)).toBe(0);
+
+    await focusContactHeading(page);
+    await settle(page);
+    await expect(bar(page)).toHaveCSS('opacity', '1');
+    await expect(bar(page)).toHaveCSS('transform', IDENTITY);
+    expect(await bar(page).evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
 });
+
+for (const locale of locales) {
+  test.describe(`/${locale} Now viewing bar while typing a message on a phone`, () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('hides while a contact field has focus and returns when focus leaves the form', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await focusContactField(page, locale);
+      await settle(page);
+      await finishAnimations(bar(page));
+      await expect(bar(page)).toHaveCSS('opacity', '0');
+      await expect(bar(page)).toHaveCSS('pointer-events', 'none');
+
+      await focusContactHeading(page);
+      await settle(page);
+      await finishAnimations(bar(page));
+      await expect(bar(page)).toHaveCSS('opacity', '1');
+      await expect(bar(page)).toHaveCSS('pointer-events', 'auto');
+    });
+  });
+}

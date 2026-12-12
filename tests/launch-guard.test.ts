@@ -10,6 +10,10 @@ const dataPlaceholderFlags: boolean[] = [
   deluxeNotification.placeholder,
 ];
 
+// An integration that is not yet proven to work is a launch blocker but not a
+// placeholder: nothing on the page is a stand-in, so it has its own list.
+const launchBlockers: boolean[] = [!siteConfig.contactSenderVerified];
+
 // While the launch switch is off this passes by design. When it flips, any flag
 // still true fails the run, and the failure names what is left.
 const launched: boolean = siteConfig.launched;
@@ -33,5 +37,18 @@ describe('data placeholder flags', () => {
     expect(wouldFail(true, [false, true])).toBe(true);
     expect(wouldFail(true, [false, false])).toBe(false);
     expect(wouldFail(false, [true, true])).toBe(false);
+  });
+});
+
+describe('launch blockers', () => {
+  it('lists at least one blocker, every one a boolean', () => {
+    expect(launchBlockers.length).toBeGreaterThan(0);
+    for (const blocker of launchBlockers) {
+      expect(typeof blocker).toBe('boolean');
+    }
+  });
+
+  it('are all cleared once the site is launched', () => {
+    expect(launched && launchBlockers.some(Boolean)).toBe(false);
   });
 });

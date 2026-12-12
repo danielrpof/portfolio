@@ -18,6 +18,10 @@ export type SiteConfig = {
   // True while the CV files are stand-ins. The CV links carry a placeholder
   // marker for as long as it is, and the launch guard fails a launch on it.
   placeholderCv: boolean;
+  // True only after a real message sent from the production site has arrived.
+  // Until then the launch guard blocks launch; the owner flips it after that
+  // delivery.
+  contactSenderVerified: boolean;
 };
 
 export const siteConfig = {
@@ -33,4 +37,5 @@ export const siteConfig = {
     es: '/cv/daniel-restrepo-cv-es.pdf',
   },
   placeholderCv: true,
+  contactSenderVerified: false,
 } as const satisfies SiteConfig;

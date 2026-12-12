@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import pages from '../pages.json';
+import { TEST_FAILURE_EMAIL } from '../src/lib/contact-senders';
+import {
+  contactForm,
+  fillContact,
+  messages,
+  sendButton,
+  submitContact,
+  waitForHydration,
+  type Locale,
+} from './contact-helpers';
 
 const LIMIT = 0.05;
 
@@ -100,6 +110,207 @@ for (const url of pages) {
       });
     });
   }
+}
+
+// The contact section changes state without moving anything around it: the
+// stage (the form's parent) and the whole page keep their height through every
+// state change. The shift sum counts only what did not follow a press or a
+// key, so the held send and its late answer are what it is really measuring.
+const stageHeight = (page: Page) =>
+  contactForm(page).evaluate((form) => form.parentElement!.offsetHeight);
+
+const pageHeight = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight);
+
+const settled = (page: Page) =>
+  page.evaluate(() =>
+    document.fonts.ready
+      .then(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .map((animation) => animation.finished.catch(() => undefined)),
+        ),
+      )
+      .then(() => true),
+  );
+
+const scrollToContact = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getElementById('contact')!
+      .scrollIntoView({ behavior: 'instant', block: 'start' }),
+  );
+
+const contactValid = {
+  name: 'Ana',
+  email: 'ana@example.test',
+  message: 'Hello',
+};
+
+for (const locale of ['en', 'es'] as const satisfies readonly Locale[]) {
+  const c = messages[locale].Contact;
+
+  for (const viewport of viewports) {
+    test.describe(`/${locale} contact state changes at ${viewport.name} (${viewport.width}px)`, () => {
+      test.use({
+        viewport: { width: viewport.width, height: viewport.height },
+      });
+
+      test('the stage and the page keep their height through every state', async ({
+        page,
+      }) => {
+        await trackLayoutShift(page);
+        await page.goto(`/${locale}`);
+        await waitForHydration(page);
+        await scrollToContact(page);
+        await settled(page);
+
+        const stage = await stageHeight(page);
+        const total = await pageHeight(page);
+        const unchanged = async (step: string) => {
+          expect(
+            Math.abs((await stageHeight(page)) - stage),
+            `${step}: stage`,
+          ).toBeLessThanOrEqual(1);
+          expect(
+            Math.abs((await pageHeight(page)) - total),
+            `${step}: page`,
+          ).toBeLessThanOrEqual(1);
+        };
+
+        // An empty send: three errors.
+        await sendButton(page, locale).click();
+        await expect(page.locator('#contact-message-error')).toBeVisible();
+        await unchanged('errors');
+
+        // One field corrected: its error leaves.
+        await page.locator('#contact-name').fill(contactValid.name);
+        await expect(page.locator('#contact-name-error')).toHaveCount(0);
+        await unchanged('a corrected field');
+
+        // A send held at the server: Sending.
+        await fillContact(page, locale, {
+          ...contactValid,
+          email: TEST_FAILURE_EMAIL,
+        });
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route(`**/${locale}`, async (route) => {
+          if (route.request().method() !== 'POST') return route.continue();
+          await gate;
+          return route.continue();
+        });
+        await sendButton(page, locale).click();
+        await expect(
+          contactForm(page).getByRole('button', { name: c.sending }),
+        ).toBeDisabled();
+        await unchanged('sending');
+
+        // The answer arrives well after the press: the failure.
+        await page.waitForTimeout(700);
+        release();
+        await expect(page.locator('#contact-failure')).toBeVisible();
+        await unchanged('failure');
+        await page.unroute(`**/${locale}`);
+
+        // A valid send: the thank-you replaces the form in place.
+        await page.locator('#contact-email').fill(contactValid.email);
+        await sendButton(page, locale).click();
+        await expect(page.locator('#contact-thanks')).toBeVisible();
+        await settled(page);
+        await unchanged('thank-you');
+
+        // And back to a fresh form.
+        await page.getByRole('link', { name: c.thanks.another }).click();
+        await expect(page.locator('#contact-name')).toBeFocused();
+        await settled(page);
+        await unchanged('send another');
+
+        await page.waitForTimeout(300);
+        const shift = await page.evaluate(() => window.__layoutShift);
+        test.info().annotations.push({
+          type: 'layout shift',
+          description: `/${locale} contact states ${viewport.name}: ${shift.toFixed(4)}`,
+        });
+        expect(shift).toBeLessThan(LIMIT);
+      });
+    });
+  }
+
+  test.describe(`/${locale} contact result without JavaScript`, () => {
+    test.use({
+      javaScriptEnabled: false,
+      viewport: { width: 1280, height: 800 },
+    });
+
+    for (const width of [1280, 390]) {
+      test(`a full-page result has the idle stage height at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${locale}`);
+        await page.evaluate(() => document.fonts.ready);
+        const idle = await stageHeight(page);
+
+        await fillContact(page, locale, contactValid);
+        await submitContact(page, locale);
+        await expect(page.locator('#contact-thanks')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        expect(
+          Math.abs((await stageHeight(page)) - idle),
+          'thank-you',
+        ).toBeLessThanOrEqual(1);
+
+        await page.goto(`/${locale}`);
+        await fillContact(page, locale, {
+          ...contactValid,
+          email: TEST_FAILURE_EMAIL,
+        });
+        await submitContact(page, locale);
+        await expect(page.locator('#contact-failure')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        expect(
+          Math.abs((await stageHeight(page)) - idle),
+          'failure',
+        ).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+
+  test.describe(`/${locale} contact errors at 320px`, () => {
+    test.use({ viewport: { width: 320, height: 568 } });
+
+    // The one change that does move the page: at this width an error line can
+    // wrap. It follows the visitor's own press and the change is recorded, not
+    // hidden.
+    test('records the page height change when three errors wrap', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await waitForHydration(page);
+      await scrollToContact(page);
+      await settled(page);
+
+      const before = await pageHeight(page);
+      await fillContact(page, locale, {
+        name: 'a'.repeat(100),
+        email: 'x',
+        message: '',
+      });
+      await sendButton(page, locale).click();
+      await expect(page.locator('#contact-message-error')).toBeVisible();
+      const after = await pageHeight(page);
+
+      test.info().annotations.push({
+        type: 'page height change at 320px',
+        description: `/${locale}: ${after - before}px (${before} to ${after})`,
+      });
+      expect(after).toBeGreaterThanOrEqual(before);
+    });
+  });
 }
 
 // Proves the observer reports real shifts: pushing the visible page down must

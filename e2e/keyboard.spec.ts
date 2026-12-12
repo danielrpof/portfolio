@@ -215,6 +215,110 @@ for (const locale of locales) {
   });
 }
 
+// The Contact section: Tab goes through the three fields, Send and the three
+// Direct links, never through the honeypot, and leaves the page content after
+// the last link.
+for (const locale of locales) {
+  const m = messages[locale];
+  const c = m.Contact;
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`/${locale} keyboard through the contact form at ${viewport.width}px`, () => {
+      test.use({ viewport });
+
+      // A stop named by what a visitor would call it: the id of a field, the
+      // label of a button, or the target of a link.
+      const contactStop = (page: Page) =>
+        page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el) return '';
+          if (el.tagName === 'A') {
+            const href = el.getAttribute('href') ?? '';
+            return href === '#contact' || href.startsWith('mailto:')
+              ? 'email'
+              : href;
+          }
+          if (el.tagName === 'BUTTON') {
+            return `button:${(el.textContent ?? '').trim()}`;
+          }
+          return el.id;
+        });
+
+      const expected = [
+        'contact-name',
+        'contact-email',
+        'contact-message',
+        `button:${c.send}`,
+        'email',
+        siteConfig.social.linkedin,
+        siteConfig.social.github,
+      ];
+
+      test('Tab visits each field, Send and the Direct links with the ring, and Shift+Tab reverses it', async ({
+        page,
+      }) => {
+        await page.goto(`/${locale}`);
+        await page.evaluate(() => {
+          const top =
+            document.getElementById('contact')!.getBoundingClientRect().top +
+            window.scrollY;
+          window.scrollTo({
+            top: top - window.innerHeight * 0.45 + 2,
+            behavior: 'instant',
+          });
+        });
+        await expect(
+          page.getByRole('button', {
+            name: new RegExp(`^${m.NowViewing.prefix}`),
+          }),
+        ).toBeVisible();
+        await page.locator('#contact-title').focus();
+
+        const forward: string[] = [];
+        for (let i = 0; i < expected.length; i += 1) {
+          await step(page, 'Tab');
+          forward.push(await contactStop(page));
+        }
+        expect(forward).toEqual(expected);
+
+        // The honeypot is never a stop, in either direction.
+        expect(forward).not.toContain('contact-ref-code');
+
+        // One more Tab leaves the page content: the footer link where there is
+        // one, otherwise the Now viewing bar.
+        await page.keyboard.press('Tab');
+        const leftContent = await page.evaluate(() => {
+          const el = document.activeElement;
+          return {
+            where: el?.closest('footer')
+              ? 'footer'
+              : el?.closest('[data-nowbar]')
+                ? 'bar'
+                : 'content',
+            name: el?.getAttribute('name') ?? '',
+          };
+        });
+        expect(['footer', 'bar']).toContain(leftContent.where);
+        expect(leftContent.name).not.toBe('ref_code');
+        await expectRing(page.locator(':focus'));
+
+        // Back from the last link to the first field.
+        await page.keyboard.press('Shift+Tab');
+        const backward: string[] = [await contactStop(page)];
+        for (let i = 0; i < expected.length - 1; i += 1) {
+          await step(page, 'Shift+Tab');
+          backward.push(await contactStop(page));
+        }
+        expect(backward).toEqual([...expected].reverse());
+        expect(backward).not.toContain('contact-ref-code');
+      });
+    });
+  }
+}
+
 // The Now viewing bar: hidden over the Hero, then the last Tab stop on the page.
 for (const locale of locales) {
   test.describe(`/${locale} keyboard with the Now viewing bar`, () => {
