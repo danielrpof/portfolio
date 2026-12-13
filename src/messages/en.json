@@ -158,7 +158,7 @@
   },
   "Contact": {
     "hint": "All fields are required.",
-    "privacy": "Your name, email and message reach me by email through an email provider, and I only use them to reply.",
+    "privacy": "Your name, email and message reach me through an email provider, and I use them only to reply to you.",
     "fields": {
       "name": "Name",
       "email": "Email",
