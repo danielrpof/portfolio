@@ -5,6 +5,7 @@ import {
   type FieldErrors,
 } from '@/components/Contact/validate';
 import { routing } from '@/i18n/routing';
+import type { SendCap } from './contact-cap';
 
 export type ContactState =
   | { status: 'idle'; values: ContactValues }
@@ -32,10 +33,12 @@ function isLocale(value: string): value is ContactLocale {
 }
 
 // Every entry is untrusted input, including the locale and the honeypot. Only
-// fixed text reaches the log, never anything the visitor supplied.
+// fixed text reaches the log, never anything the visitor supplied. The order is
+// honeypot, locale, validation, cap, send: only a submission that would reach
+// the sender takes a slot, and a send the provider declines still takes one.
 export async function handleContact(
   formData: FormData,
-  deps: { sender: Sender; log: ContactLog },
+  deps: { sender: Sender; log: ContactLog; cap: SendCap },
 ): Promise<ContactState> {
   const values: ContactValues = {
     name: entry(formData, 'name'),
@@ -61,6 +64,11 @@ export async function handleContact(
   const errors = validateContact(values);
   if (Object.keys(errors).length > 0) {
     return { status: 'invalid', values, errors };
+  }
+
+  if (!deps.cap.tryTake()) {
+    deps.log.warn('contact: send cap reached');
+    return { status: 'failed', values };
   }
 
   try {

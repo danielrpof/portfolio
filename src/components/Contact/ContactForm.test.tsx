@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContactState } from '@/lib/contact-send';
 import en from '@/messages/en.json';
+import es from '@/messages/es.json';
 import { ContactForm, type ContactStrings } from './ContactForm';
 
 const mocks = vi.hoisted(() => ({
@@ -22,6 +23,7 @@ const c = en.Contact;
 
 const strings: ContactStrings = {
   hint: c.hint,
+  privacy: c.privacy,
   labels: c.fields,
   errors: {
     name: {
@@ -31,6 +33,7 @@ const strings: ContactStrings = {
     email: {
       empty: c.errors.email.empty,
       malformed: c.errors.email.malformed,
+      characters: c.errors.email.characters,
       tooLong: c.errors.email.tooLong.replace('{max}', '254'),
     },
     message: {
@@ -42,6 +45,7 @@ const strings: ContactStrings = {
   sending: c.sending,
   replyTime: c.replyTime,
   failure: c.failure,
+  rejected: c.rejected,
   thanksTitle: c.thanks.title,
   another: c.thanks.another,
   honeypotLabel: c.honeypotLabel,
@@ -111,6 +115,53 @@ describe('client validation', () => {
     }
     expect(document.activeElement).toBe(form.name);
     expect(mocks.sendContact).not.toHaveBeenCalled();
+  });
+
+  it('flags a hidden character in the email as characters and focuses it', async () => {
+    const form = setup();
+    await fill(form, { email: '' });
+    fireEvent.input(form.email, {
+      target: { value: 'ana\u0085@example.test' },
+    });
+    await form.user.click(form.send());
+
+    expect(errorLine('email')?.textContent).toBe(c.errors.email.characters);
+    expect(form.email.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(form.email);
+    expect(mocks.sendContact).not.toHaveBeenCalled();
+  });
+
+  it('shows only characters for an address with a hidden character and no at sign', async () => {
+    const form = setup();
+    await fill(form, { email: '' });
+    fireEvent.input(form.email, { target: { value: 'ana\u202E' } });
+    await form.user.click(form.send());
+
+    expect(errorLine('email')?.textContent).toBe(c.errors.email.characters);
+  });
+
+  it('flags a name of only hidden characters as empty and focuses it', async () => {
+    const form = setup();
+    await fill(form, { name: '' });
+    fireEvent.input(form.name, { target: { value: '\u200B\u202E' } });
+    await form.user.click(form.send());
+
+    expect(errorLine('name')?.textContent).toBe(c.errors.name.empty);
+    expect(form.name.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(form.name);
+    expect(mocks.sendContact).not.toHaveBeenCalled();
+  });
+
+  it('clears the characters message once the address is valid', async () => {
+    const form = setup();
+    await fill(form, { email: '' });
+    fireEvent.input(form.email, {
+      target: { value: 'ana\u200B@example.test' },
+    });
+    await form.user.click(form.send());
+    fireEvent.input(form.email, { target: { value: 'ana@example.test' } });
+
+    expect(errorLine('email')).toBeNull();
   });
 
   it('flags only a malformed email and focuses it', async () => {
@@ -263,16 +314,34 @@ describe('results', () => {
     expect(document.activeElement).toBe(form.email);
   });
 
-  it('shows the failure with the input kept when the call is rejected', async () => {
+  it('shows the reload line with the input kept when the call is rejected', async () => {
     // React reports the caught error to the console; the page never shows it.
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.sendContact.mockRejectedValue(new Error('network gone'));
     const form = setup();
     await fill(form);
     await form.user.click(form.send());
 
-    const failure = await screen.findByText(c.failure);
-    expect(document.activeElement).toBe(failure);
+    const rejected = await screen.findByText(c.rejected);
+    expect(rejected.id).toBe('contact-rejected');
+    expect(document.activeElement).toBe(rejected);
+    expect(rejected.getAttribute('tabindex')).toBe('-1');
+    expect(rejected.hasAttribute('role')).toBe(false);
+    expect(rejected.closest('[aria-live]')).toBeNull();
+    expect(rejected.hasAttribute('data-off')).toBe(false);
+    expect(
+      document.getElementById('contact-failure')?.hasAttribute('data-off'),
+    ).toBe(true);
+    expect(screen.getByText(c.replyTime).hasAttribute('data-off')).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe('');
+
+    // Only the error's name is logged: never its text, never anything typed.
+    const ours = log.mock.calls.filter(
+      ([first]) => first === 'contact: form call failed',
+    );
+    expect(ours).toEqual([['contact: form call failed', 'Error']]);
+    expect(JSON.stringify(ours)).not.toContain('network gone');
+    expect(JSON.stringify(ours)).not.toContain(valid.email);
     expect(
       (screen.getByLabelText(c.fields.name) as HTMLInputElement).value,
     ).toBe(valid.name);
@@ -283,6 +352,7 @@ describe('results', () => {
       (screen.getByLabelText(c.fields.message) as HTMLTextAreaElement).value,
     ).toBe(valid.message);
     expect(screen.queryByText(/network gone/)).toBeNull();
+    expect(screen.queryByText(c.failure)?.hasAttribute('data-off')).toBe(true);
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
     expect(document.querySelectorAll('p[id$="-error"]')).toHaveLength(0);
     expect(
@@ -318,4 +388,148 @@ describe('Send another message', () => {
       false,
     );
   });
+});
+
+describe('preface and notice slot', () => {
+  it('puts the privacy note after the hint and before the first field, outside the notice cell', () => {
+    const form = setup();
+    const note = document.getElementById('contact-privacy') as HTMLElement;
+
+    expect(note.textContent).toBe(c.privacy);
+    expect(form.form.contains(note)).toBe(true);
+    const hint = screen.getByText(c.hint);
+    expect(
+      hint.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const firstLabel = form.form.querySelector('label') as HTMLElement;
+    expect(
+      note.compareDocumentPosition(firstLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const notice = (document.getElementById('contact-failure') as HTMLElement)
+      .parentElement as HTMLElement;
+    expect(notice.contains(note)).toBe(false);
+    expect(note.querySelector('a, svg, img, input')).toBeNull();
+  });
+
+  it('makes the note inert with the form after a send', async () => {
+    mocks.sendContact.mockResolvedValue({ status: 'sent', values: valid });
+    const form = setup();
+    await fill(form);
+    await form.user.click(form.send());
+    await screen.findByRole('heading', { level: 3 });
+
+    const note = document.getElementById('contact-privacy') as HTMLElement;
+    expect(note.closest('[inert]')).toBe(form.form);
+  });
+
+  function visibleNotices() {
+    const notice = (document.getElementById('contact-failure') as HTMLElement)
+      .parentElement as HTMLElement;
+    return [...notice.children].filter((el) => !el.hasAttribute('data-off'));
+  }
+
+  it('shows exactly one of the three notice strings when idle', () => {
+    setup();
+    const shown = visibleNotices();
+
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.textContent).toBe(c.replyTime);
+  });
+
+  it('shows exactly one of the three notice strings after a failed result', async () => {
+    mocks.sendContact.mockResolvedValue({ status: 'failed', values: valid });
+    const form = setup();
+    await fill(form);
+    await form.user.click(form.send());
+    await screen.findByText(c.failure);
+
+    const shown = visibleNotices();
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.id).toBe('contact-failure');
+  });
+
+  it('shows exactly one of the three notice strings after a rejected call, then the reply line again on the next send', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.sendContact.mockRejectedValueOnce(new Error('gone'));
+    const form = setup();
+    await fill(form);
+    await form.user.click(form.send());
+    await screen.findByText(c.rejected);
+
+    const shown = visibleNotices();
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.id).toBe('contact-rejected');
+
+    const call = deferred();
+    mocks.sendContact.mockReturnValue(call.promise);
+    await form.user.click(form.send());
+    expect(visibleNotices().map((el) => el.textContent)).toEqual([c.replyTime]);
+    await act(async () => {
+      call.settle({ status: 'sent', values: valid });
+    });
+  });
+});
+
+describe('notice and privacy copy', () => {
+  const forbidden = [
+    'http',
+    'sorry',
+    'apolog',
+    'lo siento',
+    'perdón',
+    '429',
+    'deploy',
+    'server',
+    'network',
+    'above',
+    'below',
+    'beside',
+    'arriba',
+    'abajo',
+  ];
+
+  it('names the Direct links the rejected line points to', () => {
+    expect(c.rejected).toContain('LinkedIn');
+    expect(c.rejected).toContain('GitHub');
+    expect(es.Contact.rejected).toContain('LinkedIn');
+    expect(es.Contact.rejected).toContain('GitHub');
+  });
+
+  it.each([
+    ['en', en.Contact],
+    ['es', es.Contact],
+  ] as const)(
+    'keeps technical detail, apology and positional words out of the %s notice strings',
+    (_locale, copy) => {
+      for (const text of [copy.rejected, copy.failure, copy.privacy]) {
+        const lower = text.toLowerCase();
+        for (const word of forbidden) expect(lower).not.toContain(word);
+      }
+    },
+  );
+
+  it.each([
+    ['en', en.Contact],
+    ['es', es.Contact],
+  ] as const)(
+    'keeps security, retention, legal and provider claims out of the %s privacy note',
+    (_locale, copy) => {
+      const lower = copy.privacy.toLowerCase();
+      for (const word of [
+        'secure',
+        'segur',
+        'encrypt',
+        'cifr',
+        'gdpr',
+        'rgpd',
+        'resend',
+        'delete',
+        'elimin',
+        'retain',
+        'conserv',
+      ])
+        expect(lower).not.toContain(word);
+    },
+  );
 });

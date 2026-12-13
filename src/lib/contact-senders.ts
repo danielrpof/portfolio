@@ -1,4 +1,5 @@
-import { getDeploymentKind } from './deploy-info';
+import { createHash } from 'node:crypto';
+import { cleanName } from '@/components/Contact/validate';
 import type { ContactMessage, Sender } from './contact-send';
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -15,13 +16,18 @@ export const testSender: Sender = {
   },
 };
 
-// Control characters and line separators in the name would break the subject
-// line, so they become spaces.
-function singleLine(text: string): string {
-  return text
-    .replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ')
-    .replace(/ {2,}/g, ' ')
-    .trim();
+// Resend's shared test address. It delivers only to the account owner's own
+// mailbox until a domain is verified.
+export const SENDER_ADDRESS = 'onboarding@resend.dev';
+export const SENDER_FROM = `Portfolio <${SENDER_ADDRESS}>`;
+export const RESEND_TIMEOUT_MS = 8000;
+
+// The key comes from the exact body, never from the page, which is statically
+// generated and shared by every visitor. Hashing the body rather than chosen
+// fields means a reused key can never carry a different payload, which Resend
+// rejects with a 409.
+export function idempotencyKey(body: string): string {
+  return `contact-form/${createHash('sha256').update(body, 'utf8').digest('hex')}`;
 }
 
 // Never throws. A missing key or recipient, a refused request, a network error
@@ -42,30 +48,32 @@ export function resendSender(
         return false;
       }
 
-      const name = singleLine(message.name);
+      const name = cleanName(message.name);
       const language = message.locale.toUpperCase();
       try {
+        const body = JSON.stringify({
+          from: SENDER_FROM,
+          to,
+          // The REST API spells this field in snake case.
+          reply_to: message.email,
+          subject: `Portfolio: message from ${name} (${language})`,
+          text: [
+            `Name: ${name}`,
+            `Email: ${message.email}`,
+            `Language: ${language}`,
+            '',
+            message.message,
+          ].join('\n'),
+        });
         const response = await fetchImpl('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${key}`,
             'Content-Type': 'application/json',
+            'Idempotency-Key': idempotencyKey(body),
           },
-          body: JSON.stringify({
-            from: 'Portfolio <onboarding@resend.dev>',
-            to,
-            // The REST API spells this field in snake case.
-            reply_to: message.email,
-            subject: `Portfolio: message from ${name} (${language})`,
-            text: [
-              `Name: ${name}`,
-              `Email: ${message.email}`,
-              `Language: ${language}`,
-              '',
-              message.message,
-            ].join('\n'),
-          }),
-          signal: AbortSignal.timeout(8000),
+          body,
+          signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
         });
         if (!response.ok) {
           log.error(`contact: Resend answered ${response.status}`);
@@ -80,12 +88,12 @@ export function resendSender(
   };
 }
 
-// Real email goes out only from a production deployment.
+// The test sender runs only where it is switched on explicitly, with the exact
+// value `test`. Everywhere else the real sender runs, and without its keys it
+// fails honestly instead of thanking the visitor for a message that went nowhere.
 export function pickSender(
   env: Env,
   deps: Parameters<typeof resendSender>[1] = {},
 ): Sender {
-  return getDeploymentKind(env) === 'production'
-    ? resendSender(env, deps)
-    : testSender;
+  return env.CONTACT_SENDER === 'test' ? testSender : resendSender(env, deps);
 }

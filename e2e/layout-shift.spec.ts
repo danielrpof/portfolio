@@ -13,6 +13,10 @@ import {
 
 const LIMIT = 0.05;
 
+// A layout shift within 500 ms of a press or a key counts as expected, so the
+// held answer must arrive after that window to be counted as a real shift.
+const PAST_RECENT_INPUT_MS = 700;
+
 const viewports = [
   { name: 'desktop', width: 1280, height: 800 },
   { name: 'phone', width: 390, height: 844 },
@@ -135,6 +139,18 @@ const settled = (page: Page) =>
       .then(() => true),
   );
 
+// Two animation frames and then one task: pending layout-shift entries are
+// delivered by then, so the sum read next includes them.
+const afterFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(resolve, 0)),
+        ),
+      ),
+  );
+
 const scrollToContact = (page: Page) =>
   page.evaluate(() =>
     document
@@ -210,10 +226,22 @@ for (const locale of ['en', 'es'] as const satisfies readonly Locale[]) {
         await unchanged('sending');
 
         // The answer arrives well after the press: the failure.
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(PAST_RECENT_INPUT_MS);
         release();
         await expect(page.locator('#contact-failure')).toBeVisible();
         await unchanged('failure');
+        await page.unroute(`**/${locale}`);
+
+        // The call itself is rejected: the reload line takes the notice slot.
+        await page.route(`**/${locale}`, (route) =>
+          route.request().method() === 'POST'
+            ? route.abort()
+            : route.continue(),
+        );
+        await sendButton(page, locale).click();
+        await expect(page.locator('#contact-rejected')).toBeVisible();
+        await settled(page);
+        await unchanged('rejected');
         await page.unroute(`**/${locale}`);
 
         // A valid send: the thank-you replaces the form in place.
@@ -229,7 +257,7 @@ for (const locale of ['en', 'es'] as const satisfies readonly Locale[]) {
         await settled(page);
         await unchanged('send another');
 
-        await page.waitForTimeout(300);
+        await afterFrames(page);
         const shift = await page.evaluate(() => window.__layoutShift);
         test.info().annotations.push({
           type: 'layout shift',
@@ -239,6 +267,39 @@ for (const locale of ['en', 'es'] as const satisfies readonly Locale[]) {
       });
     });
   }
+
+  test.describe(`/${locale} contact notice cell`, () => {
+    // The three notice strings share one grid cell, so the cell is exactly as
+    // tall as the tallest of them. Each is measured on its own by letting it
+    // keep its natural height instead of stretching to the cell.
+    for (const width of [320, 390, 860, 1280]) {
+      test(`the cell is as tall as its tallest string at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${locale}`);
+        await settled(page);
+
+        const sizes = await page
+          .locator('#contact-failure')
+          .evaluate((failure) => {
+            const cell = failure.parentElement!;
+            const strings = [...cell.children] as HTMLElement[];
+            for (const string of strings) string.style.alignSelf = 'start';
+            return {
+              count: strings.length,
+              cell: cell.getBoundingClientRect().height,
+              heights: strings.map((s) => s.getBoundingClientRect().height),
+            };
+          });
+
+        expect(sizes.count).toBe(3);
+        expect(
+          Math.abs(sizes.cell - Math.max(...sizes.heights)),
+        ).toBeLessThanOrEqual(1);
+      });
+    }
+  });
 
   test.describe(`/${locale} contact result without JavaScript`, () => {
     test.use({

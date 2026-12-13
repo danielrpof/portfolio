@@ -9,7 +9,7 @@
   "scripts": {
     "fonts": "node --env-file-if-exists=.env.local scripts/fetch-fonts.mts",
     "dev": "node --env-file-if-exists=.env.local scripts/fetch-fonts.mts && next dev",
-    "build": "node --env-file-if-exists=.env.local scripts/fetch-fonts.mts && node scripts/check-contact-env.mts && next build",
+    "build": "node --env-file-if-exists=.env.local scripts/fetch-fonts.mts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-contact-env.mts && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",

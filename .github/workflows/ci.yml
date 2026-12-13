@@ -123,6 +123,9 @@ jobs:
           path: .next
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+        env:
+          # The e2e suites use the test sender, which runs only when switched on.
+          CONTACT_SENDER: test
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

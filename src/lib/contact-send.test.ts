@@ -24,7 +24,8 @@ function setup(send: Sender['send'] = async () => true) {
     },
   };
   const log = { warn: vi.fn(), error: vi.fn() } satisfies ContactLog;
-  return { sender, sent, log };
+  const cap = { tryTake: vi.fn(() => true) };
+  return { sender, sent, log, cap };
 }
 
 const loggedText = (log: ContactLog & { warn: unknown; error: unknown }) =>
@@ -35,7 +36,7 @@ const loggedText = (log: ContactLog & { warn: unknown; error: unknown }) =>
 
 describe('handleContact', () => {
   it('sends a valid submission once, trimmed and with LF line breaks', async () => {
-    const { sender, sent, log } = setup();
+    const { sender, sent, log, cap } = setup();
     const raw = {
       name: '  Ana ',
       email: ' ana@example.test  ',
@@ -44,6 +45,7 @@ describe('handleContact', () => {
     const result = await handleContact(form({ ...raw, locale: 'es' }), {
       sender,
       log,
+      cap,
     });
     expect(result).toEqual({ status: 'sent', values: raw });
     expect(sent).toEqual([
@@ -59,21 +61,23 @@ describe('handleContact', () => {
   });
 
   it('answers failed when the sender declines, keeping the values', async () => {
-    const { sender, log } = setup(async () => false);
+    const { sender, log, cap } = setup(async () => false);
     const result = await handleContact(form({ ...VALUES, locale: 'en' }), {
       sender,
       log,
+      cap,
     });
     expect(result).toEqual({ status: 'failed', values: VALUES });
   });
 
   it('answers failed and logs once when the sender throws', async () => {
-    const { sender, log } = setup(async () => {
+    const { sender, log, cap } = setup(async () => {
       throw new Error('boom: ana@example.test');
     });
     const result = await handleContact(form({ ...VALUES, locale: 'en' }), {
       sender,
       log,
+      cap,
     });
     expect(result).toEqual({ status: 'failed', values: VALUES });
     expect(log.error).toHaveBeenCalledTimes(1);
@@ -81,11 +85,12 @@ describe('handleContact', () => {
   });
 
   it('answers invalid with codes and sends nothing', async () => {
-    const { sender, sent, log } = setup();
+    const { sender, sent, log, cap } = setup();
     const values = { name: '', email: 'nope', message: 'a'.repeat(5001) };
     const result = await handleContact(form({ ...values, locale: 'en' }), {
       sender,
       log,
+      cap,
     });
     expect(result).toEqual({
       status: 'invalid',
@@ -95,15 +100,37 @@ describe('handleContact', () => {
     expect(sent).toEqual([]);
   });
 
+  it.each([
+    ['a zero-width space', '\u200B'],
+    ['a right-to-left override', '\u202E'],
+    ['only hidden characters and spaces', ' \u200B \u2060\uFEFF '],
+  ])(
+    'answers invalid and sends nothing for a name made of %s',
+    async (_, name) => {
+      const { sender, sent, log, cap } = setup();
+      const result = await handleContact(
+        form({ ...VALUES, name, locale: 'en' }),
+        { sender, log, cap },
+      );
+      expect(result).toEqual({
+        status: 'invalid',
+        values: { ...VALUES, name },
+        errors: { name: 'empty' },
+      });
+      expect(sent).toEqual([]);
+      expect(cap.tryTake).not.toHaveBeenCalled();
+    },
+  );
+
   it('treats a missing entry and a file entry as empty', async () => {
-    const { sender, sent, log } = setup();
+    const { sender, sent, log, cap } = setup();
     const result = await handleContact(
       form({
         email: VALUES.email,
         message: new File(['hello'], 'hello.txt'),
         locale: 'en',
       }),
-      { sender, log },
+      { sender, log, cap },
     );
     expect(result).toEqual({
       status: 'invalid',
@@ -116,10 +143,11 @@ describe('handleContact', () => {
   it.each(['fr', 'EN', '', ' en', 'en '])(
     'answers failed without sending for the locale %j',
     async (locale) => {
-      const { sender, sent, log } = setup();
+      const { sender, sent, log, cap } = setup();
       const result = await handleContact(form({ ...VALUES, locale }), {
         sender,
         log,
+        cap,
       });
       expect(result).toEqual({ status: 'failed', values: VALUES });
       expect(sent).toEqual([]);
@@ -127,20 +155,21 @@ describe('handleContact', () => {
   );
 
   it('answers failed without sending when the locale is missing', async () => {
-    const { sender, sent, log } = setup();
-    const result = await handleContact(form(VALUES), { sender, log });
+    const { sender, sent, log, cap } = setup();
+    const result = await handleContact(form(VALUES), { sender, log, cap });
     expect(result).toEqual({ status: 'failed', values: VALUES });
     expect(sent).toEqual([]);
   });
 
   it('keeps no state between submissions', async () => {
-    const { sender, sent, log } = setup();
+    const { sender, sent, log, cap } = setup();
     const first = form({ ...VALUES, locale: 'en' });
     const [a, b] = await Promise.all([
-      handleContact(first, { sender, log }),
+      handleContact(first, { sender, log, cap }),
       handleContact(form({ ...VALUES, name: '', locale: 'en' }), {
         sender,
         log,
+        cap,
       }),
     ]);
     expect(a.status).toBe('sent');
@@ -152,10 +181,10 @@ describe('handleContact', () => {
     it.each(['x', ' ', 'https://spam.example.test'])(
       'honeypot value %j returns sent with only the name and sends nothing',
       async (refCode) => {
-        const { sender, sent, log } = setup();
+        const { sender, sent, log, cap } = setup();
         const result = await handleContact(
           form({ ...VALUES, locale: 'en', ref_code: refCode }),
-          { sender, log },
+          { sender, log, cap },
         );
         expect(result).toEqual({
           status: 'sent',
@@ -169,10 +198,10 @@ describe('handleContact', () => {
     );
 
     it('honeypot is checked before the locale and the validation', async () => {
-      const { sender, sent, log } = setup();
+      const { sender, sent, log, cap } = setup();
       const result = await handleContact(
         form({ name: '', email: '', message: '', locale: 'fr', ref_code: 'x' }),
-        { sender, log },
+        { sender, log, cap },
       );
       expect(result).toEqual({
         status: 'sent',
@@ -183,14 +212,71 @@ describe('handleContact', () => {
     });
 
     it('an empty honeypot field is not a hit', async () => {
-      const { sender, sent, log } = setup();
+      const { sender, sent, log, cap } = setup();
       const result = await handleContact(
         form({ ...VALUES, locale: 'en', ref_code: '' }),
-        { sender, log },
+        { sender, log, cap },
       );
       expect(result.status).toBe('sent');
       expect(sent).toHaveLength(1);
       expect(log.warn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('send cap', () => {
+    it('answers failed, keeps the input and never calls the sender when the cap refuses', async () => {
+      const { sender, sent, log, cap } = setup();
+      cap.tryTake.mockReturnValue(false);
+      const secret = {
+        name: 'Zebulon Quixote',
+        email: 'zq@example.test',
+        message: 'unique-message-7f3',
+      };
+      const result = await handleContact(form({ ...secret, locale: 'en' }), {
+        sender,
+        log,
+        cap,
+      });
+      expect(result).toEqual({ status: 'failed', values: secret });
+      expect(sent).toEqual([]);
+      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(log.warn).toHaveBeenCalledWith('contact: send cap reached');
+      expect(log.error).not.toHaveBeenCalled();
+      const text = loggedText(log);
+      for (const value of Object.values(secret)) {
+        expect(text).not.toContain(value);
+      }
+    });
+
+    it('is not touched by a honeypot hit, a forged locale or an invalid submission', async () => {
+      const { sender, log, cap } = setup();
+      await handleContact(form({ ...VALUES, locale: 'en', ref_code: 'x' }), {
+        sender,
+        log,
+        cap,
+      });
+      await handleContact(form({ ...VALUES, locale: 'fr' }), {
+        sender,
+        log,
+        cap,
+      });
+      await handleContact(form({ ...VALUES, email: 'nope', locale: 'en' }), {
+        sender,
+        log,
+        cap,
+      });
+      expect(cap.tryTake).not.toHaveBeenCalled();
+    });
+
+    it('takes one slot for a valid submission even when the sender declines', async () => {
+      const { sender, log, cap } = setup(async () => false);
+      const result = await handleContact(form({ ...VALUES, locale: 'en' }), {
+        sender,
+        log,
+        cap,
+      });
+      expect(result.status).toBe('failed');
+      expect(cap.tryTake).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -217,8 +303,8 @@ describe('handleContact', () => {
       [{ ...secret, email: 'bad', locale: 'en' }, async () => true],
     ];
     for (const [fields, send] of runs) {
-      const { sender, log } = setup(send);
-      await handleContact(form(fields), { sender, log });
+      const { sender, log, cap } = setup(send);
+      await handleContact(form(fields), { sender, log, cap });
       const text = loggedText(log);
       for (const value of [...Object.values(secret), 'unique-honeypot-9c1']) {
         expect(text).not.toContain(value);

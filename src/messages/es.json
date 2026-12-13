@@ -158,6 +158,7 @@
   },
   "Contact": {
     "hint": "Todos los campos son obligatorios.",
+    "privacy": "Tu nombre, correo y mensaje me llegan por correo a través de un proveedor de email, y solo los uso para responderte.",
     "fields": {
       "name": "Nombre",
       "email": "Correo",
@@ -171,6 +172,7 @@
       "email": {
         "empty": "Escribe tu correo para que pueda responderte.",
         "malformed": "Revisa tu correo: necesita una @ y un dominio.",
+        "characters": "Reescribe tu correo: tiene un carácter oculto.",
         "tooLong": "Usa {max} caracteres o menos en tu correo."
       },
       "message": {
@@ -182,6 +184,7 @@
     "sending": "Enviando…",
     "replyTime": "Suelo responder en dos días hábiles.",
     "failure": "Tu mensaje no se envió. No has perdido lo que escribiste: inténtalo de nuevo o usa los enlaces de correo, LinkedIn o GitHub.",
+    "rejected": "Tu mensaje no se envió y puede que volver a enviarlo desde esta página no funcione. Copia tu mensaje, recarga la página e inténtalo de nuevo, o usa los enlaces de correo, LinkedIn o GitHub.",
     "thanks": {
       "title": "Gracias, {name}. Tu mensaje va en camino.",
       "another": "Enviar otro mensaje"
