@@ -158,6 +158,7 @@
   },
   "Contact": {
     "hint": "All fields are required.",
+    "privacy": "Your name, email and message reach me through an email provider, and I use them only to reply to you.",
     "fields": {
       "name": "Name",
       "email": "Email",
@@ -171,6 +172,7 @@
       "email": {
         "empty": "Add your email so I can reply.",
         "malformed": "Check your email: it needs an @ and a domain.",
+        "characters": "Retype your email: it has a hidden character.",
         "tooLong": "Use {max} characters or fewer for your email."
       },
       "message": {
@@ -182,6 +184,7 @@
     "sending": "Sending…",
     "replyTime": "I usually reply within two working days.",
     "failure": "Your message didn't go through. Nothing you typed is lost: try again, or use the email, LinkedIn or GitHub links.",
+    "rejected": "Your message didn't go through, and sending it again from this page may not work. Copy your message, reload the page and try again, or use the email, LinkedIn or GitHub links.",
     "thanks": {
       "title": "Thanks, {name}. Your message is on its way.",
       "another": "Send another message"

@@ -256,6 +256,20 @@ for (const motionAllowed of [false, true]) {
           await expectNoViolations(page);
         });
 
+        test('rejected', async ({ page }) => {
+          await openContact(page, url, motionAllowed);
+          await page.route(`**/${locale}`, (route) =>
+            route.request().method() === 'POST'
+              ? route.abort()
+              : route.continue(),
+          );
+          await fillContact(page, locale, contactValid);
+          await sendButton(page, locale).click();
+          await expect(page.locator('#contact-rejected')).toBeFocused();
+
+          await expectNoViolations(page);
+        });
+
         test('a field focused, with the bar shown and then hidden', async ({
           page,
         }) => {

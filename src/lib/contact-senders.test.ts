@@ -2,8 +2,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ContactMessage } from './contact-send';
 import {
+  idempotencyKey,
   pickSender,
   resendSender,
+  SENDER_ADDRESS,
+  SENDER_FROM,
   TEST_FAILURE_EMAIL,
   testSender,
 } from './contact-senders';
@@ -85,7 +88,7 @@ describe('resendSender', () => {
     expect(Object.keys(body).sort()).toEqual(
       ['from', 'reply_to', 'subject', 'text', 'to'].sort(),
     );
-    expect(body.from).toBe('Portfolio <onboarding@resend.dev>');
+    expect(body.from).toBe(SENDER_FROM);
     expect(body.to).toBe(TO);
     expect(body.reply_to).toBe('ana@example.test');
     expect(body.subject).toBe('Portfolio: message from Ana (ES)');
@@ -108,7 +111,7 @@ describe('resendSender', () => {
     } as ContactMessage);
     const body = bodyOf(calls[0]);
     expect(body.to).toBe(TO);
-    expect(body.from).toBe('Portfolio <onboarding@resend.dev>');
+    expect(body.from).toBe(SENDER_FROM);
   });
 
   it.each([
@@ -130,6 +133,99 @@ describe('resendSender', () => {
       expect(char.charCodeAt(0)).toBeGreaterThan(0x1f);
       expect(char).not.toBe(LINE_SEPARATOR);
     }
+  });
+
+  describe('idempotency key', () => {
+    async function keyFor(message: ContactMessage) {
+      const { fetchImpl, calls } = fakeFetch();
+      await resendSender(ENV, { fetchImpl, log: logger() }).send(message);
+      const headers = new Headers(calls[0].init.headers);
+      return {
+        key: headers.get('idempotency-key') ?? '',
+        body: String(calls[0].init.body),
+      };
+    }
+
+    it('equals the key of the exact body that was sent', async () => {
+      const { key, body } = await keyFor(MESSAGE);
+      expect(key).toBe(idempotencyKey(body));
+      expect(key).toMatch(/^contact-form\/[0-9a-f]{64}$/);
+      expect(key).toHaveLength(77);
+      expect(key.length).toBeLessThan(256);
+    });
+
+    it('is the same for the same message and differs for any change', async () => {
+      const first = (await keyFor(MESSAGE)).key;
+      expect((await keyFor({ ...MESSAGE })).key).toBe(first);
+      const changed: ContactMessage[] = [
+        { ...MESSAGE, name: 'Ana B' },
+        { ...MESSAGE, email: 'ANA@example.test' },
+        { ...MESSAGE, message: 'Hello there!' },
+        { ...MESSAGE, locale: 'es' },
+      ];
+      const keys = new Set([first]);
+      for (const message of changed) keys.add((await keyFor(message)).key);
+      expect(keys.size).toBe(changed.length + 1);
+    });
+
+    it('hashes the UTF-8 bytes, so bodies that differ in any character differ', () => {
+      expect(idempotencyKey('caf\u00E9')).not.toBe(idempotencyKey('cafe'));
+      expect(idempotencyKey('a')).toHaveLength(77);
+    });
+  });
+
+  it('resolves false and logs only the status for a 409 on a reused key', async () => {
+    const { fetchImpl } = fakeFetch(
+      () =>
+        new Response('{"name":"invalid_idempotent_request"}', { status: 409 }),
+    );
+    const log = logger();
+    await expect(
+      resendSender(ENV, { fetchImpl, log }).send(MESSAGE),
+    ).resolves.toBe(false);
+    expect(log.error.mock.calls).toEqual([['contact: Resend answered 409']]);
+  });
+
+  it('uses the named sender in the request', async () => {
+    const { fetchImpl, calls } = fakeFetch();
+    await resendSender(ENV, { fetchImpl, log: logger() }).send(MESSAGE);
+    expect(bodyOf(calls[0]).from).toBe(SENDER_FROM);
+    expect(SENDER_FROM).toContain(SENDER_ADDRESS);
+  });
+
+  describe('name cleaning', () => {
+    it.each([
+      ['a next-line control', 'Ana\u0085Maria', 'Ana Maria'],
+      ['a right-to-left override', 'Evil\u202EName', 'EvilName'],
+      ['an isolate and a mark', 'A\u2066b\u200Fc', 'Abc'],
+      ['a paragraph separator', 'Ana\u2029Maria', 'Ana Maria'],
+    ])('handles %s', async (_, name, expected) => {
+      const { fetchImpl, calls } = fakeFetch();
+      await resendSender(ENV, { fetchImpl, log: logger() }).send({
+        ...MESSAGE,
+        name,
+      });
+      const { subject, text } = bodyOf(calls[0]);
+      expect(subject).toBe(`Portfolio: message from ${expected} (EN)`);
+      expect(text.split('\n')[0]).toBe(`Name: ${expected}`);
+    });
+
+    it.each([
+      ['a zero-width space', 'Ana\u200BMaria', 'AnaMaria'],
+      ['a zero-width joiner', 'Ra\u200Dm', 'Ram'],
+      ['a word joiner and a soft hyphen', 'A\u2060n\u00ADa', 'Ana'],
+      ['a byte order mark inside the text', 'An\uFEFFa', 'Ana'],
+      ['tag characters', 'Ana\u{E0041}\u{E007F}', 'Ana'],
+    ])('removes format characters, here %s', async (_, name, expected) => {
+      const { fetchImpl, calls } = fakeFetch();
+      await resendSender(ENV, { fetchImpl, log: logger() }).send({
+        ...MESSAGE,
+        name,
+      });
+      const { subject, text } = bodyOf(calls[0]);
+      expect(subject).toBe(`Portfolio: message from ${expected} (EN)`);
+      expect(text.split('\n')[0]).toBe(`Name: ${expected}`);
+    });
   });
 
   it.each([403, 422, 429, 500])(
@@ -211,6 +307,26 @@ describe('resendSender', () => {
 });
 
 describe('pickSender', () => {
+  it.each([
+    { CONTACT_SENDER: 'test' },
+    { VERCEL_ENV: 'production', CONTACT_SENDER: 'test' },
+  ])('returns the test sender when the flag is exactly test: %j', (flag) => {
+    expect(pickSender({ ...ENV, ...flag })).toBe(testSender);
+  });
+
+  it.each([
+    ['no variables', {}],
+    ['preview', { VERCEL_ENV: 'preview' }],
+    ['production', { VERCEL_ENV: 'production' }],
+    ['an empty flag', { CONTACT_SENDER: '' }],
+    ['an upper-case flag', { CONTACT_SENDER: 'TEST' }],
+    ['the flag true', { CONTACT_SENDER: 'true' }],
+    ['the flag 1', { CONTACT_SENDER: '1' }],
+    ['a flag with a leading space', { CONTACT_SENDER: ' test' }],
+  ])('uses the real sender for %s', (_, env) => {
+    expect(pickSender(env)).not.toBe(testSender);
+  });
+
   it('sends for real from production, even without a commit sha', async () => {
     const { fetchImpl, calls } = fakeFetch();
     const sender = pickSender(
@@ -222,18 +338,12 @@ describe('pickSender', () => {
     expect(calls[0].url).toBe('https://api.resend.com/emails');
   });
 
-  it.each(['preview', 'development', 'staging', '', undefined])(
-    'uses the test sender and sends nothing for VERCEL_ENV %j',
-    async (kind) => {
-      const { fetchImpl, calls } = fakeFetch();
-      const sender = pickSender(
-        { VERCEL_ENV: kind, ...ENV },
-        { fetchImpl, log: logger() },
-      );
-      await expect(sender.send(MESSAGE)).resolves.toBe(true);
-      expect(calls).toEqual([]);
-    },
-  );
+  it('fails honestly without a request when no variable is set', async () => {
+    const { fetchImpl, calls } = fakeFetch();
+    const sender = pickSender({}, { fetchImpl, log: logger() });
+    await expect(sender.send(MESSAGE)).resolves.toBe(false);
+    expect(calls).toEqual([]);
+  });
 
   it('fails honestly, never succeeds, in production without a key', async () => {
     const { fetchImpl, calls } = fakeFetch();

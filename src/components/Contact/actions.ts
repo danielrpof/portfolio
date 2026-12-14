@@ -1,5 +1,6 @@
 'use server';
 
+import { capFor } from '@/lib/contact-cap';
 import { handleContact, type ContactState } from '@/lib/contact-send';
 import { pickSender } from '@/lib/contact-senders';
 
@@ -13,8 +14,10 @@ export async function sendContact(
   _previous: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
+  const sender = pickSender(process.env);
   return handleContact(formData, {
-    sender: pickSender(process.env),
+    sender,
     log: console,
+    cap: capFor(sender),
   });
 }

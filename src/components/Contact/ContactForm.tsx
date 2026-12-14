@@ -10,7 +10,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import type { ContactState } from '@/lib/contact-send';
+import type { ContactLocale, ContactState } from '@/lib/contact-send';
 import { sendContact } from './actions';
 import styles from './Contact.module.css';
 import {
@@ -27,12 +27,14 @@ import {
 // thank-you title is still a template: its name slot is filled here.
 export type ContactStrings = {
   hint: string;
+  privacy: string;
   labels: Record<Field, string>;
   errors: Record<Field, Partial<Record<ErrorCode, string>>>;
   send: string;
   sending: string;
   replyTime: string;
   failure: string;
+  rejected: string;
   thanksTitle: string;
   another: string;
   honeypotLabel: string;
@@ -45,12 +47,16 @@ const IDLE: ContactState = {
 
 const FIELDS: readonly Field[] = ['name', 'email', 'message'];
 
-type Locale = 'en' | 'es';
-
 // One run is one mount of the inner form. A new run (a new epoch) starts the
 // form over from `initial`, which is how a rejected call and "Send another
-// message" both leave the form in a known state.
-type Run = { epoch: number; initial: ContactState; focusName: boolean };
+// message" both leave the form in a known state. `rejected` is true only for
+// the run that follows a rejected call.
+type Run = {
+  epoch: number;
+  initial: ContactState;
+  focusName: boolean;
+  rejected: boolean;
+};
 
 function readValues(form: HTMLFormElement): ContactValues {
   const data = new FormData(form);
@@ -62,8 +68,10 @@ function readValues(form: HTMLFormElement): ContactValues {
 }
 
 // Catches the error React rethrows when the action call itself is rejected (the
-// network dropped, or a redeploy made the action unknown). The error is never
-// rendered or kept: the parent starts a new run in the failed state instead.
+// network dropped, a redeploy made the action unknown, or the platform answered
+// with a refusal). The error is never rendered or kept, and only its name is
+// logged, never its text, so nothing the visitor typed can reach the log. The
+// parent starts a new run that shows the rejected line instead.
 class FailureBoundary extends Component<
   { onReject: () => void; children: ReactNode },
   { failed: boolean }
@@ -74,7 +82,8 @@ class FailureBoundary extends Component<
     return { failed: true };
   }
 
-  componentDidCatch() {
+  componentDidCatch(error: Error) {
+    console.error('contact: form call failed', error.name);
     this.props.onReject();
   }
 
@@ -87,7 +96,7 @@ export function ContactForm({
   locale,
   strings,
 }: {
-  locale: Locale;
+  locale: ContactLocale;
   strings: ContactStrings;
 }) {
   const lastValues = useRef<ContactValues>(IDLE.values);
@@ -95,13 +104,15 @@ export function ContactForm({
     epoch: 0,
     initial: IDLE,
     focusName: false,
+    rejected: false,
   });
 
   function rejected() {
     setRun((current) => ({
       epoch: current.epoch + 1,
-      initial: { status: 'failed', values: lastValues.current },
+      initial: { status: 'idle', values: lastValues.current },
       focusName: false,
+      rejected: true,
     }));
   }
 
@@ -110,17 +121,18 @@ export function ContactForm({
       epoch: current.epoch + 1,
       initial: IDLE,
       focusName: true,
+      rejected: false,
     }));
   }
 
   return (
     <FailureBoundary key={run.epoch} onReject={rejected}>
       <ContactFormInner
-        key={run.epoch}
         locale={locale}
         strings={strings}
         initial={run.initial}
         focusName={run.focusName}
+        rejected={run.rejected}
         onSubmitValues={(values) => {
           lastValues.current = values;
         }}
@@ -135,13 +147,15 @@ function ContactFormInner({
   strings,
   initial,
   focusName,
+  rejected,
   onSubmitValues,
   onSendAnother,
 }: {
-  locale: Locale;
+  locale: ContactLocale;
   strings: ContactStrings;
   initial: ContactState;
   focusName: boolean;
+  rejected: boolean;
   onSubmitValues: (values: ContactValues) => void;
   onSendAnother: () => void;
 }) {
@@ -164,6 +178,7 @@ function ContactFormInner({
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const thanksRef = useRef<HTMLHeadingElement>(null);
   const failureRef = useRef<HTMLParagraphElement>(null);
+  const rejectedRef = useRef<HTMLParagraphElement>(null);
   // True from a valid submit until its result arrives, so a second submit that
   // fires before the disabled button has rendered cannot start a second send.
   const inFlight = useRef(false);
@@ -180,6 +195,8 @@ function ContactFormInner({
   // Only a send made in this page gets the arrival animation; a thank-you that
   // came back in a full-page response never does.
   const [submittedHere, setSubmittedHere] = useState(false);
+  // The reload line shows from a rejected call until the next submit starts.
+  const [rejectedShown, setRejectedShown] = useState(rejected);
 
   if (previous !== state) {
     setPrevious(state);
@@ -216,6 +233,11 @@ function ContactFormInner({
     }
   }, [state]);
 
+  // A rejected call starts a new run, so this fires once per rejection.
+  useEffect(() => {
+    if (rejected) rejectedRef.current?.focus();
+  }, [rejected]);
+
   // A new run is a new mount, so this fires once per "Send another message".
   useEffect(() => {
     if (focusName) nameRef.current?.focus();
@@ -230,6 +252,7 @@ function ContactFormInner({
       event.preventDefault();
       return;
     }
+    setRejectedShown(false);
     const values = readValues(event.currentTarget);
     onSubmitValues(values);
 
@@ -319,7 +342,12 @@ function ContactFormInner({
           inert={sent}
           data-gone={sent ? '' : undefined}
         >
-          <p className={styles.hint}>{strings.hint}</p>
+          <div className={styles.preface}>
+            <p className={styles.hint}>{strings.hint}</p>
+            <p className={styles.privacy} id="contact-privacy">
+              {strings.privacy}
+            </p>
+          </div>
           <input type="hidden" name="locale" value={locale} />
           <div className={styles.group}>
             <label className={styles.label} htmlFor="contact-name">
@@ -389,7 +417,10 @@ function ContactFormInner({
             </button>
           </div>
           <div className={styles.notice}>
-            <p className={styles.reply} data-off={failed ? '' : undefined}>
+            <p
+              className={styles.reply}
+              data-off={failed || rejectedShown ? '' : undefined}
+            >
               {strings.replyTime}
             </p>
             <p
@@ -401,6 +432,15 @@ function ContactFormInner({
               data-off={failed ? undefined : ''}
             >
               {strings.failure}
+            </p>
+            <p
+              ref={rejectedRef}
+              id="contact-rejected"
+              className={styles.rejected}
+              tabIndex={-1}
+              data-off={rejectedShown ? undefined : ''}
+            >
+              {strings.rejected}
             </p>
           </div>
           <div className={styles.trap} aria-hidden="true">

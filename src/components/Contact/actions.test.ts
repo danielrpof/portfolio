@@ -19,7 +19,7 @@ describe('sendContact', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    vi.stubEnv('VERCEL_ENV', '');
+    vi.stubEnv('CONTACT_SENDER', 'test');
     fetchSpy = vi.spyOn(globalThis, 'fetch');
   });
 
@@ -40,6 +40,18 @@ describe('sendContact', () => {
     const result = await sendContact(IDLE, form({ ...values, locale: 'en' }));
     expect(result).toEqual({ status: 'failed', values });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('answers failed without any request when nothing switches the test sender on', async () => {
+    vi.stubEnv('CONTACT_SENDER', '');
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('CONTACT_TO_EMAIL', '');
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const values = { name: 'Ana', email: 'ana@example.test', message: 'Hello' };
+    const result = await sendContact(IDLE, form({ ...values, locale: 'en' }));
+    expect(result).toEqual({ status: 'failed', values });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
   });
 
   it('answers invalid with an empty code per field for an empty form', async () => {

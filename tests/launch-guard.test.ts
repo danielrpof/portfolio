@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { contactLaunchBlockers } from '../src/lib/contact-env.ts';
+import { SENDER_ADDRESS } from '../src/lib/contact-senders.ts';
 import { deluxeNotification } from '../src/lib/deluxe-notification.ts';
 import { siteConfig } from '../src/lib/site-config.ts';
 
@@ -11,8 +13,11 @@ const dataPlaceholderFlags: boolean[] = [
 ];
 
 // An integration that is not yet proven to work is a launch blocker but not a
-// placeholder: nothing on the page is a stand-in, so it has its own list.
-const launchBlockers: boolean[] = [!siteConfig.contactSenderVerified];
+// placeholder: nothing on the page is a stand-in, so it has its own list. The
+// verified address is widened to a plain string or null (as `launched` is below)
+// so TypeScript does not treat the comparison with the sender as a constant one.
+const verified: string | null = siteConfig.contactSenderVerified;
+const blockers = contactLaunchBlockers({ verified, sender: SENDER_ADDRESS });
 
 // While the launch switch is off this passes by design. When it flips, any flag
 // still true fails the run, and the failure names what is left.
@@ -41,14 +46,15 @@ describe('data placeholder flags', () => {
 });
 
 describe('launch blockers', () => {
-  it('lists at least one blocker, every one a boolean', () => {
-    expect(launchBlockers.length).toBeGreaterThan(0);
-    for (const blocker of launchBlockers) {
-      expect(typeof blocker).toBe('boolean');
+  it('are all non-empty text', () => {
+    for (const blocker of blockers) {
+      expect(typeof blocker).toBe('string');
+      expect(blocker.length).toBeGreaterThan(0);
     }
   });
 
+  // The failure prints the blocker text, so it names what is left to do.
   it('are all cleared once the site is launched', () => {
-    expect(launched && launchBlockers.some(Boolean)).toBe(false);
+    expect(launched ? blockers : []).toEqual([]);
   });
 });

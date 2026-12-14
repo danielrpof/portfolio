@@ -7,7 +7,7 @@ export type DeployInfo =
 
 const SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
 
-// The kind decides which email sender runs, so it must not depend on the
+// The kind decides the footer's pipeline claim, so it must not depend on the
 // commit: a production deployment without a verifiable SHA is still production.
 // It also never comes from the Node build mode, because CI's production build
 // without any Vercel variables is a local deployment.

@@ -109,8 +109,12 @@ A field of the contact form that people never see or reach, so only a bot fills 
 _Avoid_: Trap field, spam field, CAPTCHA
 
 **Test sender**:
-The stand-in for real email delivery on preview and local deployments. It reports a send as done without sending anything, and it can be told to fail so the failure state can be tested. It never runs on production.
+The stand-in for real email delivery. It reports a send as done without sending anything, and it can be told to fail so the failure state can be tested. It runs only where it is switched on explicitly (`CONTACT_SENDER=test`: CI, local development and preview deployments), and never on production.
 _Avoid_: Mock sender, fake sender, placeholder
+
+**Verified sender**:
+The sender address that a real message from the production site was confirmed to arrive from, recorded in the site config. Launch is blocked while it differs from the address the code sends from, so a new sender needs a new confirmed delivery. It is not a Placeholder, because nothing on the page stands in for it.
+_Avoid_: Verified flag, sender check, delivery flag
 
 ## Proof
 
@@ -127,7 +131,7 @@ The footer statement that names the deployed commit and, on production only, ass
 _Avoid_: Build badge, status line, commit footer
 
 **Deployment kind**:
-Where a build is running: **production** (from `main`, carries the full pipeline claim), **preview** (one per pull request, never claims a pass) or **local** (no deployment).
+What Vercel reports for a build: **production** (carries the full pipeline claim), **preview** (never claims a pass) or **local** (no deployment reported). The kind decides the pipeline claim in the footer and has nothing to do with email.
 _Avoid_: Environment, stage, target
 
 **Launch**:

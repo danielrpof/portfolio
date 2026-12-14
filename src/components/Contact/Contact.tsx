@@ -18,6 +18,7 @@ export async function Contact() {
 
   const strings: ContactStrings = {
     hint: t('hint'),
+    privacy: t('privacy'),
     labels: {
       name: t('fields.name'),
       email: t('fields.email'),
@@ -31,6 +32,7 @@ export async function Contact() {
       email: {
         empty: t('errors.email.empty'),
         malformed: t('errors.email.malformed'),
+        characters: t('errors.email.characters'),
         tooLong: t('errors.email.tooLong', { max: LIMITS.email }),
       },
       message: {
@@ -42,6 +44,7 @@ export async function Contact() {
     sending: t('sending'),
     replyTime: t('replyTime'),
     failure: t('failure'),
+    rejected: t('rejected'),
     // The raw template, so the name slot is still there for the form to fill.
     thanksTitle: t.raw('thanks.title') as string,
     another: t('thanks.another'),

@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { TEST_FAILURE_EMAIL } from '../src/lib/contact-senders';
+import { sections } from '../src/lib/sections';
 import { siteConfig } from '../src/lib/site-config';
 import {
   contactForm,
@@ -76,20 +77,37 @@ function recordPosts(page: Page): Array<Record<string, string>> {
 const frameworkErrorText =
   /application error|unhandled runtime error|this page couldn.t load|internal server error/i;
 
-// Exactly one of each pair is on screen: the reply line or the failure
-// message, and the form or the thank-you.
-async function expectOneOfEach(page: Page, locale: Locale) {
+// Exactly the expected state is on screen, and nothing else: the thank-you
+// with no form, or the form with the one named notice (the reply-time line,
+// the failure message or the rejected-call message) and neither of the others.
+type Shown = 'reply' | 'failure' | 'rejected' | 'thanks';
+
+async function expectOneOfEach(page: Page, locale: Locale, expected: Shown) {
   const c = messages[locale].Contact;
   const form = contactForm(page);
-  const reply = form.getByText(c.replyTime, { exact: true });
-  const failure = page.locator('#contact-failure');
   const thanks = page.locator('#contact-thanks');
-  const replyShown = await reply.isVisible();
-  const failureShown = await failure.isVisible();
-  expect(Number(replyShown) + Number(failureShown)).toBeLessThanOrEqual(1);
-  const formShown = await form.isVisible();
-  const thanksShown = await thanks.isVisible();
-  expect(Number(formShown) + Number(thanksShown)).toBe(1);
+  if (expected === 'thanks') {
+    await expect(thanks).toBeVisible();
+    await expect(form).toBeHidden();
+    return;
+  }
+  const notices = {
+    reply: form.getByText(c.replyTime, { exact: true }),
+    failure: page.locator('#contact-failure'),
+    rejected: page.locator('#contact-rejected'),
+  };
+  const strings = {
+    reply: c.replyTime,
+    failure: c.failure,
+    rejected: c.rejected,
+  };
+  await expect(form).toBeVisible();
+  await expect(thanks).toBeHidden();
+  await expect(notices[expected]).toBeVisible();
+  await expect(notices[expected]).toHaveText(strings[expected]);
+  for (const other of ['reply', 'failure', 'rejected'] as const) {
+    if (other !== expected) await expect(notices[other]).toBeHidden();
+  }
 }
 
 for (const locale of locales) {
@@ -147,6 +165,36 @@ for (const locale of locales) {
       await expect(status).toBeEmpty();
       await expect(page.locator('#contact [role="alert"]')).toHaveCount(0);
       await expect(page.locator('#contact [aria-live]')).toHaveCount(0);
+    });
+
+    test('the privacy note is plain text in the form, before the first field', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      const form = contactForm(page);
+      const note = form.locator('#contact-privacy');
+
+      await expect(note).toHaveText(c.privacy);
+      await expect(note).toBeVisible();
+      await expect(note.locator('a, svg, img')).toHaveCount(0);
+      const order = await page.evaluate(() => {
+        const note = document.getElementById('contact-privacy')!;
+        const hint = note.previousElementSibling!;
+        const label = document.querySelector('form[data-contact-form] label')!;
+        const failure = document.getElementById('contact-failure')!;
+        const after = (a: Element, b: Element) =>
+          !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return {
+          afterHint: after(hint, note),
+          beforeFirstLabel: after(note, label),
+          sameParentAsFailure: note.parentElement === failure.parentElement,
+        };
+      });
+      expect(order).toEqual({
+        afterHint: true,
+        beforeFirstLabel: true,
+        sameParentAsFailure: false,
+      });
     });
 
     test('the direct links are three fixed items', async ({ page }) => {
@@ -240,67 +288,109 @@ for (const locale of locales) {
       expect(posts[0]).toHaveProperty('next-action');
     });
 
-    test('a rejected send keeps the input and shows the failure', async ({
-      page,
-    }) => {
-      await page.goto(`/${locale}`);
-      await waitForHydration(page);
-      await markWindow(page);
-      await page.route(`**/${locale}`, (route) =>
-        route.request().method() === 'POST' ? route.abort() : route.continue(),
-      );
+    // The three ways the action call itself can be rejected: the connection
+    // drops, the platform answers with an error page, or it refuses the call.
+    const rejections: ReadonlyArray<
+      readonly [string, (route: Route) => unknown]
+    > = [
+      ['is aborted', (route) => route.abort()],
+      [
+        'is answered with a server error',
+        (route) =>
+          route.fulfill({
+            status: 500,
+            contentType: 'text/html',
+            body: '<html><body>Internal Server Error</body></html>',
+          }),
+      ],
+      [
+        'is answered with a rate limit refusal',
+        (route) =>
+          route.fulfill({
+            status: 429,
+            contentType: 'text/html',
+            body: '<html><body>Too Many Requests</body></html>',
+          }),
+      ],
+    ];
 
-      await fillContact(page, locale, valid);
-      await sendButton(page, locale).click();
+    for (const [label, answer] of rejections) {
+      test(`a send that ${label} keeps the input and suggests reloading`, async ({
+        page,
+      }) => {
+        await page.goto(`/${locale}`);
+        await waitForHydration(page);
+        await markWindow(page);
+        await page.route(`**/${locale}`, (route) =>
+          route.request().method() === 'POST'
+            ? answer(route)
+            : route.continue(),
+        );
 
-      const failure = page.locator('#contact-failure');
-      await expect(failure).toBeVisible();
-      await expect(failure).toBeFocused();
-      await expect(page.locator('#contact-name')).toHaveValue(valid.name);
-      await expect(page.locator('#contact-email')).toHaveValue(valid.email);
-      await expect(page.locator('#contact-message')).toHaveValue(valid.message);
-      expect(await windowKept(page)).toBe(true);
-      await expect(page.locator('body')).not.toContainText(frameworkErrorText);
+        await fillContact(page, locale, valid);
+        await sendButton(page, locale).click();
 
-      await page.unroute(`**/${locale}`);
-      await waitForHydration(page);
-      await sendButton(page, locale).click();
-      await expect(page.locator('#contact-thanks')).toBeFocused();
-    });
+        const rejected = page.locator('#contact-rejected');
+        await expect(rejected).toBeVisible();
+        await expect(rejected).toHaveText(c.rejected);
+        await expect(rejected).toBeFocused();
+        await expect(rejected).toHaveAttribute('tabindex', '-1');
+        await expect(rejected).not.toHaveAttribute('role', /.*/);
+        await expect(rejected).not.toHaveAttribute('aria-live', /.*/);
+        await expect(page.locator('#contact-failure')).not.toBeVisible();
+        await expect(page.locator('#contact [role="status"]')).toBeEmpty();
+        await expect(page.locator('#contact-name')).toHaveValue(valid.name);
+        await expect(page.locator('#contact-email')).toHaveValue(valid.email);
+        await expect(page.locator('#contact-message')).toHaveValue(
+          valid.message,
+        );
+        await expect(sendButton(page, locale)).toBeEnabled();
+        await expect(page.locator('#contact-privacy')).toBeVisible();
+        await expectOneOfEach(page, locale, 'rejected');
+        expect(await windowKept(page)).toBe(true);
+        await expect(page.locator('body')).not.toContainText(
+          frameworkErrorText,
+        );
 
-    test('a send answered with a server error keeps the input and shows the failure', async ({
-      page,
-    }) => {
-      await page.goto(`/${locale}`);
-      await waitForHydration(page);
-      await markWindow(page);
-      await page.route(`**/${locale}`, (route) =>
-        route.request().method() === 'POST'
-          ? route.fulfill({
-              status: 500,
-              contentType: 'text/html',
-              body: '<html><body>Internal Server Error</body></html>',
-            })
-          : route.continue(),
-      );
+        await page.unroute(`**/${locale}`);
+        await waitForHydration(page);
+        await sendButton(page, locale).click();
+        await expect(page.locator('#contact-thanks')).toBeFocused();
+      });
+    }
 
-      await fillContact(page, locale, valid);
-      await sendButton(page, locale).click();
+    for (const [label, hidden] of [
+      ['U+0085', '\u0085'],
+      ['U+202E', '\u202e'],
+    ] as const) {
+      test(`an address with ${label} gets the characters message and sends nothing`, async ({
+        page,
+      }) => {
+        await page.goto(`/${locale}`);
+        await waitForHydration(page);
+        await markWindow(page);
+        const posts = recordPosts(page);
 
-      const failure = page.locator('#contact-failure');
-      await expect(failure).toBeVisible();
-      await expect(failure).toBeFocused();
-      await expect(page.locator('#contact-name')).toHaveValue(valid.name);
-      await expect(page.locator('#contact-email')).toHaveValue(valid.email);
-      await expect(page.locator('#contact-message')).toHaveValue(valid.message);
-      expect(await windowKept(page)).toBe(true);
-      await expect(page.locator('body')).not.toContainText(frameworkErrorText);
+        await fillContact(page, locale, {
+          ...valid,
+          email: `ana${hidden}@example.test`,
+        });
+        await sendButton(page, locale).click();
 
-      await page.unroute(`**/${locale}`);
-      await waitForHydration(page);
-      await sendButton(page, locale).click();
-      await expect(page.locator('#contact-thanks')).toBeFocused();
-    });
+        await expect(page.locator(`#${errorIds.email}`)).toHaveText(
+          c.errors.email.characters,
+        );
+        await expect(page.locator('#contact-email')).toHaveAttribute(
+          'aria-invalid',
+          'true',
+        );
+        await expect(page.locator('#contact-email')).toBeFocused();
+        await expect(page.locator('#contact p[id$="-error"]')).toHaveCount(1);
+        expect(await windowKept(page)).toBe(true);
+        expect(posts).toHaveLength(0);
+      });
+    }
+
     test('an invalid submit is caught in the browser', async ({ page }) => {
       await page.goto(`/${locale}`);
       await waitForHydration(page);
@@ -427,6 +517,7 @@ for (const locale of locales) {
       await expect(failure).toBeVisible();
       await expect(failure).toHaveText(c.failure);
       await expect(failure).toBeFocused();
+      await expect(page.locator('#contact-rejected')).not.toBeVisible();
       await expect(page.locator('#contact-name')).toHaveValue(input.name);
       await expect(page.locator('#contact-email')).toHaveValue(input.email);
       await expect(page.locator('#contact-message')).toHaveValue(input.message);
@@ -509,7 +600,7 @@ for (const locale of locales) {
       await expect(thanks).toBeFocused();
       await expect(thanks).toHaveText(text(c.thanks.title, { name: 'Ana' }));
       await expect(contactForm(page)).toHaveAttribute('inert', '');
-      await expectOneOfEach(page, locale);
+      await expectOneOfEach(page, locale, 'thanks');
     });
 
     test('an empty send shows the three empty messages and focuses Name', async ({
@@ -531,7 +622,7 @@ for (const locale of locales) {
         );
       }
       await expect(page.locator('#contact-name')).toBeFocused();
-      await expectOneOfEach(page, locale);
+      await expectOneOfEach(page, locale, 'reply');
     });
 
     test('only the invalid field is flagged', async ({ page }) => {
@@ -603,6 +694,52 @@ for (const locale of locales) {
       );
     });
 
+    for (const [label, hidden] of [
+      ['U+0085', '\u0085'],
+      ['U+202E', '\u202e'],
+    ] as const) {
+      test(`the server answers an address with ${label} with the characters message`, async ({
+        page,
+      }) => {
+        await page.goto(`/${locale}`);
+        await fillContact(page, locale, {
+          ...valid,
+          email: `ana${hidden}@example.test`,
+        });
+        await submitContact(page, locale);
+
+        await expect(page.locator(`#${errorIds.email}`)).toHaveText(
+          c.errors.email.characters,
+        );
+        await expect(page.locator('#contact-email')).toBeFocused();
+        await expect(page.locator('#contact p[id$="-error"]')).toHaveCount(1);
+      });
+    }
+
+    test('an address with a hidden character and no at sign gets only the characters message', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await fillContact(page, locale, { ...valid, email: 'ana\u202e' });
+      await submitContact(page, locale);
+
+      await expect(page.locator(`#${errorIds.email}`)).toHaveText(
+        c.errors.email.characters,
+      );
+    });
+
+    test('an address without an at sign still gets the malformed message', async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await fillContact(page, locale, { ...valid, email: 'ana.example.test' });
+      await submitContact(page, locale);
+
+      await expect(page.locator(`#${errorIds.email}`)).toHaveText(
+        c.errors.email.malformed,
+      );
+    });
+
     test('a send failure keeps the input and focuses the message', async ({
       page,
     }) => {
@@ -621,7 +758,7 @@ for (const locale of locales) {
       await expect(page.locator('#contact-name')).toHaveValue(input.name);
       await expect(page.locator('#contact-email')).toHaveValue(input.email);
       await expect(page.locator('#contact-message')).toHaveValue(input.message);
-      await expectOneOfEach(page, locale);
+      await expectOneOfEach(page, locale, 'failure');
     });
 
     test('a filled honeypot still shows the thank-you, nothing is sent', async ({
@@ -685,7 +822,7 @@ for (const locale of locales) {
         form.getByLabel(c.fields.message, { exact: true }),
       ).toHaveValue('');
       await expect(sendButton(page, locale)).toBeVisible();
-      await expectOneOfEach(page, locale);
+      await expectOneOfEach(page, locale, 'reply');
     });
 
     test('a full-page thank-you does not animate', async ({ page }) => {
@@ -706,6 +843,21 @@ for (const locale of locales) {
       await fillContact(page, locale, valid);
       await submitContact(page, locale);
       await expect(page.locator('#contact-thanks + p')).toHaveText(c.replyTime);
+    });
+
+    // A POST renders the whole page at request time, not from the build, so
+    // every section must still be there after one.
+    test('the answer to a post is the whole homepage', async ({ page }) => {
+      await page.goto(`/${locale}`);
+      await fillContact(page, locale, valid);
+      await submitContact(page, locale);
+
+      for (const { id } of sections) {
+        await expect(page.locator(`#${id}`), `section ${id}`).toHaveCount(1);
+      }
+      await expect(page.getByRole('banner')).toBeVisible();
+      await expect(page.getByRole('contentinfo')).toBeVisible();
+      await expect(page.locator('h1')).toHaveCount(1);
     });
   });
 
@@ -740,16 +892,29 @@ for (const locale of locales) {
         };
       });
 
-    for (const [width, left, right] of [
-      [1280, 629, 419],
-      [860, 449, 299],
-    ] as const) {
-      test(`the form and the Direct links measure ${left} and ${right} at ${width}px`, async ({
+    // The two columns come from the computed grid tracks, so the check follows
+    // the CSS instead of copying its numbers: the form column is one and a half
+    // times the Direct links column.
+    const tracks = (page: Page) =>
+      page.evaluate(() => {
+        const block = document
+          .querySelector('form[data-contact-form]')!
+          .closest('[data-entrance-item]')!;
+        return getComputedStyle(block.parentElement!)
+          .gridTemplateColumns.split(' ')
+          .map(parseFloat);
+      });
+
+    for (const width of [1280, 860]) {
+      test(`the form and the Direct links sit in a 1.5 to 1 grid at ${width}px`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`/${locale}`);
         await fontsReady(page);
+
+        const [left, right] = await tracks(page);
+        expect(Math.abs(left / right - 1.5)).toBeLessThanOrEqual(0.01);
 
         const b = await blocks(page);
         expect(Math.abs(b.form.width - left)).toBeLessThanOrEqual(1);
@@ -775,6 +940,58 @@ for (const locale of locales) {
         expect(b.inDomOrder).toBe(true);
         expect(b.form.top).toBeLessThan(b.direct.top);
         expect(b.direct.top).toBeGreaterThanOrEqual(b.form.bottom - 1);
+      });
+    }
+
+    // Written as fixed numbers, never read from the page: 2 lines is 42px and 3
+    // lines is 63px at the small type size.
+    const noteLines = (width: number) =>
+      width === 320 || (width === 390 && locale === 'es') ? 3 : 2;
+
+    for (const width of [1280, 860, 390, 320]) {
+      const lines = noteLines(width);
+      test(`the privacy note is ${lines} lines at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${locale}`);
+        await fontsReady(page);
+
+        const note = await page.locator('#contact-privacy').evaluate((el) => ({
+          height: el.getBoundingClientRect().height,
+          line: parseFloat(getComputedStyle(el).lineHeight),
+          overflow: el.scrollWidth - el.clientWidth,
+        }));
+        expect(
+          Math.abs(note.height - (lines === 2 ? 42 : 63)),
+        ).toBeLessThanOrEqual(2);
+        expect(Math.round(note.height / note.line)).toBe(lines);
+        expect(note.overflow).toBeLessThanOrEqual(0);
+      });
+    }
+
+    for (const width of [1280, 390]) {
+      test(`the characters message is one line at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${locale}`);
+        await fontsReady(page);
+        await waitForHydration(page);
+
+        await fillContact(page, locale, {
+          ...valid,
+          email: 'ana\u0085@example.test',
+        });
+        await sendButton(page, locale).click();
+        const message = page.locator('#contact-email-error');
+        await expect(message).toHaveText(c.errors.email.characters);
+
+        const size = await message.evaluate((el) => ({
+          height: el.getBoundingClientRect().height,
+          line: parseFloat(getComputedStyle(el).lineHeight),
+        }));
+        expect(Math.round(size.height / size.line)).toBe(1);
       });
     }
 
@@ -971,6 +1188,11 @@ for (const locale of locales) {
 
         const form = contactForm(page);
         const message = page.locator('#contact-message');
+        // The textarea's own computed minimum, not a copied number.
+        const minHeight = await message.evaluate((el) =>
+          parseFloat(getComputedStyle(el).minHeight),
+        );
+        expect(minHeight).toBeGreaterThan(0);
         for (const control of [
           page.locator('#contact-name'),
           page.locator('#contact-email'),
@@ -981,12 +1203,16 @@ for (const locale of locales) {
           expect(box.height).toBeGreaterThanOrEqual(44);
         }
 
-        expect((await message.boundingBox())!.height).toBeCloseTo(160, 0);
+        expect(
+          Math.abs((await message.boundingBox())!.height - minHeight),
+        ).toBeLessThanOrEqual(1);
 
         await dropMaxLength(page);
         await message.fill('line of text\n'.repeat(400).slice(0, 5000));
         await expect(message).toHaveValue(/line of text/);
-        expect((await message.boundingBox())!.height).toBeCloseTo(160, 0);
+        expect(
+          Math.abs((await message.boundingBox())!.height - minHeight),
+        ).toBeLessThanOrEqual(1);
         const scrolls = await message.evaluate((el) => ({
           scroll: el.scrollHeight,
           client: el.clientHeight,
