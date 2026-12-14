@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { contactLaunchBlockers } from '../src/lib/contact-env.ts';
 import { SENDER_ADDRESS } from '../src/lib/contact-senders.ts';
 import { deluxeNotification } from '../src/lib/deluxe-notification.ts';
+import { launchProblems } from '../src/lib/launch-guard.ts';
 import { siteConfig } from '../src/lib/site-config.ts';
 
 // Placeholders that live in data, not in the page markup, so the page scan
@@ -32,16 +33,26 @@ describe('data placeholder flags', () => {
   });
 
   it('are all cleared once the site is launched', () => {
-    expect(launched && dataPlaceholderFlags.some(Boolean)).toBe(false);
+    expect(
+      launchProblems({
+        launched,
+        placeholderFlags: dataPlaceholderFlags,
+        blockers: [],
+      }),
+    ).toEqual([]);
   });
 
   it('would fail a launch while a flag is still true', () => {
-    const wouldFail = (isLaunched: boolean, flags: boolean[]) =>
-      isLaunched && flags.some(Boolean);
+    const problems = (isLaunched: boolean, flags: boolean[]) =>
+      launchProblems({
+        launched: isLaunched,
+        placeholderFlags: flags,
+        blockers: [],
+      });
 
-    expect(wouldFail(true, [false, true])).toBe(true);
-    expect(wouldFail(true, [false, false])).toBe(false);
-    expect(wouldFail(false, [true, true])).toBe(false);
+    expect(problems(true, [false, true])).toHaveLength(1);
+    expect(problems(true, [false, false])).toEqual([]);
+    expect(problems(false, [true, true])).toEqual([]);
   });
 });
 
@@ -55,6 +66,27 @@ describe('launch blockers', () => {
 
   // The failure prints the blocker text, so it names what is left to do.
   it('are all cleared once the site is launched', () => {
-    expect(launched ? blockers : []).toEqual([]);
+    expect(
+      launchProblems({ launched, placeholderFlags: [], blockers }),
+    ).toEqual([]);
+  });
+
+  it('would fail a launch while a blocker remains, and name it', () => {
+    const blocker = 'Confirm a real delivery.';
+
+    expect(
+      launchProblems({
+        launched: true,
+        placeholderFlags: [],
+        blockers: [blocker],
+      }),
+    ).toEqual([blocker]);
+    expect(
+      launchProblems({
+        launched: false,
+        placeholderFlags: [],
+        blockers: [blocker],
+      }),
+    ).toEqual([]);
   });
 });

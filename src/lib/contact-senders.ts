@@ -41,9 +41,12 @@ export function resendSender(
   const { fetchImpl = fetch, log = console } = deps;
   return {
     async send(message: ContactMessage) {
-      const key = env.RESEND_API_KEY;
-      const to = env.CONTACT_TO_EMAIL;
-      if (!key?.trim() || !to?.trim()) {
+      // Trimmed once, before the guard and the request, so a value pasted with a
+      // trailing newline is used as intended instead of passing the guard and
+      // then making `fetch` reject the header.
+      const key = env.RESEND_API_KEY?.trim();
+      const to = env.CONTACT_TO_EMAIL?.trim();
+      if (!key || !to) {
         log.error('contact: RESEND_API_KEY or CONTACT_TO_EMAIL is not set');
         return false;
       }
