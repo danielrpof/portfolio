@@ -13,6 +13,12 @@
 // it by hand before launch with
 //   GITHUB_TOKEN="$(gh auth token)" node scripts/check-proof-links.mts
 //
+// Each request times out after 15 seconds. A request that fails for a reason
+// that cannot mean the target is gone (no response, a timeout, a 429, a server
+// error or a rate-limited 403) is tried up to three times, waiting 1 s and then
+// 2 s; a 404 or any other client error is reported at once. A request that
+// still fails after the third try is reported like any other problem.
+//
 // Problems name the repo, path and reason, never the token or any header.
 
 import path from 'node:path';
@@ -27,7 +33,28 @@ import {
 
 const API = 'https://api.github.com';
 
-export type CheckOptions = { token: string; fetcher?: typeof fetch };
+const REQUEST_TIMEOUT_MS = 15_000;
+const MAX_ATTEMPTS = 3;
+
+export type CheckOptions = {
+  token: string;
+  fetcher?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  timeoutMs?: number;
+};
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+// A reply that says "try later" rather than "this is not here".
+function isRetryable(response: Response): boolean {
+  const { status, headers } = response;
+  if (status === 429 || status >= 500) return true;
+  return (
+    status === 403 &&
+    (headers.has('retry-after') || headers.get('x-ratelimit-remaining') === '0')
+  );
+}
 
 type TreeResponse = {
   truncated?: boolean;
@@ -37,6 +64,8 @@ type TreeResponse = {
 export async function checkProofLinks({
   token,
   fetcher = fetch,
+  sleep = wait,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 }: CheckOptions): Promise<string[]> {
   if (!token) {
     throw new Error(
@@ -46,6 +75,26 @@ export async function checkProofLinks({
 
   const problems: string[] = [];
 
+  async function fetchWithRetry(
+    url: string,
+    init: RequestInit,
+  ): Promise<Response> {
+    for (let attempt = 0; ; attempt += 1) {
+      const last = attempt === MAX_ATTEMPTS - 1;
+      try {
+        const response = await fetcher(url, {
+          ...init,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (last || !isRetryable(response)) return response;
+        await response.body?.cancel().catch(() => {});
+      } catch (error) {
+        if (last) throw error;
+      }
+      await sleep(1000 * 2 ** attempt);
+    }
+  }
+
   // Only GET requests. A failed request is reported by status, never by its
   // headers, so the token cannot reach a log.
   async function get(
@@ -54,7 +103,7 @@ export async function checkProofLinks({
   ): Promise<{ status: number; body: unknown } | undefined> {
     let response: Response;
     try {
-      response = await fetcher(`${API}${route}`, {
+      response = await fetchWithRetry(`${API}${route}`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`,

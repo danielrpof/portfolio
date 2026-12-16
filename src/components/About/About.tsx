@@ -8,7 +8,7 @@ export async function About() {
 
   return (
     <div className={styles.prose} data-entrance-item>
-      <p data-placeholder>{t('body')}</p>
+      <p data-placeholder="">{t('body')}</p>
     </div>
   );
 }

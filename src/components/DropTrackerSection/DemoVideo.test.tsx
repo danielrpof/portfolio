@@ -1,7 +1,7 @@
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StubIntersectionObserver } from '../../../tests/setup';
 import { DemoVideo } from './DemoVideo';
 
@@ -38,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   if (root) act(() => root?.unmount());
   root = undefined;
   document.body.replaceChildren();
@@ -150,5 +151,63 @@ describe('DemoVideo', () => {
     const live = StubIntersectionObserver.instances.at(-1);
     act(() => live?.fire([{ target: video(), isIntersecting: true }]));
     expect(video().getAttribute('poster')).toBe(props.posterSrc);
+  });
+});
+
+describe('DemoVideo state reached before hydration', () => {
+  // The element can already be playing, or already have failed, by the time the
+  // island hydrates. The stubs are in place before the render, so the effect
+  // reads them the way it would read the real element.
+  // jsdom has no `error` getter, so that one is defined for the test and
+  // removed again.
+  const defined: string[] = [];
+  const stub = (
+    property: 'paused' | 'error' | 'networkState',
+    value: unknown,
+  ) => {
+    if (Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, property)) {
+      vi.spyOn(HTMLMediaElement.prototype, property, 'get').mockReturnValue(
+        value as never,
+      );
+      return;
+    }
+    Object.defineProperty(HTMLMediaElement.prototype, property, {
+      configurable: true,
+      get: () => value,
+    });
+    defined.push(property);
+  };
+
+  afterEach(() => {
+    for (const property of defined.splice(0)) {
+      Reflect.deleteProperty(HTMLMediaElement.prototype, property);
+    }
+  });
+
+  it('hides the label when the video was already playing', () => {
+    stub('paused', false);
+    mount();
+    expect(label()?.hidden).toBe(true);
+    expect(status()?.textContent).toBe('');
+  });
+
+  it('shows the failure line when the video had already errored', () => {
+    stub('error', { code: 4 });
+    mount();
+    expect(status()?.textContent).toBe(props.errorText);
+    expect(label()?.hidden).toBe(true);
+  });
+
+  it('shows the failure line when no usable source was left', () => {
+    stub('networkState', HTMLMediaElement.NETWORK_NO_SOURCE);
+    mount();
+    expect(status()?.textContent).toBe(props.errorText);
+    expect(label()?.hidden).toBe(true);
+  });
+
+  it('shows the label and an empty failure line for a video that has not started', () => {
+    mount();
+    expect(label()?.hidden).toBe(false);
+    expect(status()?.textContent).toBe('');
   });
 });

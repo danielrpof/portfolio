@@ -28,7 +28,7 @@ export default async function DropTrackerCaseStudyPage() {
       <div className={`wrap ${styles.content}`}>
         <InternalLink href="/">{t('back')}</InternalLink>
         <h1 className={styles.title}>{t('title')}</h1>
-        <p className={styles.body} data-placeholder>
+        <p className={styles.body} data-placeholder="">
           {t('body')}
         </p>
         <p className={styles.repo}>

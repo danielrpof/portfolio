@@ -169,6 +169,13 @@ describe('classifyHref', () => {
     'another letter case': `https://github.com/DanielRpof/Drop-Tracker/blob/main/x`,
     'another letter case with a pull request subpage': `https://github.com/DanielRpof/Drop-Tracker/pull/21/files`,
     'the www host': `https://www.github.com/${OWNER}/drop-tracker/blob/main/x`,
+    'raw.githubusercontent.com': `https://raw.githubusercontent.com/${OWNER}/drop-tracker/main/x`,
+    'github.dev': `https://github.dev/${OWNER}/drop-tracker/blob/${SHA}/web/x.ts`,
+    'codeload.github.com': `https://codeload.github.com/${OWNER}/drop-tracker/zip/main`,
+    'api.github.com': `https://api.github.com/repos/${OWNER}/drop-tracker/contents/x`,
+    'the .git suffix at the repo root': `https://github.com/${OWNER}/drop-tracker.git`,
+    'the .git suffix with a branch': `https://github.com/${OWNER}/drop-tracker.git/blob/main/x`,
+    'the .git suffix with the pin': `https://github.com/${OWNER}/drop-tracker.git/blob/${SHA}/web/x.ts`,
   };
 
   for (const [name, href] of Object.entries(violations)) {
@@ -183,6 +190,9 @@ describe('classifyHref', () => {
     'another account': 'https://github.com/other/drop-tracker',
     'an unlisted repo': `https://github.com/${OWNER}/dotfiles/blob/main/x`,
     'plain http to another account': 'http://github.com/other/drop-tracker',
+    'raw.githubusercontent.com for another account':
+      'https://raw.githubusercontent.com/other/drop-tracker/main/x',
+    'api.github.com for an unlisted repo': `https://api.github.com/repos/${OWNER}/dotfiles`,
     'another host': `https://example.com/${OWNER}/drop-tracker`,
     'an empty string': '',
     'a lone hash': '#',

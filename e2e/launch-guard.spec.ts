@@ -24,6 +24,20 @@ for (const url of pages) {
       expect(count, `placeholder markers left on ${url}`).toBe(0);
     }
   });
+
+  test(`${url} writes every placeholder marker as an empty attribute`, async ({
+    page,
+  }) => {
+    await page.goto(url);
+
+    const values = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-placeholder]')].map((element) =>
+        element.getAttribute('data-placeholder'),
+      ),
+    );
+
+    expect(values.filter((value) => value !== '')).toEqual([]);
+  });
 }
 
 test('the scan sees a marker that is injected', async ({ page }) => {

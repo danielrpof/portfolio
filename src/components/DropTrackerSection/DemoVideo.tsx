@@ -40,6 +40,17 @@ export function DemoVideo({
     const element = video.current;
     if (!element) return;
 
+    // A visitor can start the clip, or it can fail, before this island
+    // hydrates, and those events are gone by the time the listeners below are
+    // attached. So read where the element already is once, before listening.
+    if (!element.paused) setPlayed(true);
+    if (
+      Boolean(element.error) ||
+      element.networkState === HTMLMediaElement.NETWORK_NO_SOURCE
+    ) {
+      setFailed(true);
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {

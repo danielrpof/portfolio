@@ -120,27 +120,44 @@ export type HrefClass =
 
 const FULL_SHA = /^[0-9a-f]{40}$/;
 const DIGITS = /^\d+$/;
+const GIT_SUFFIX = /\.git$/i;
+
+// Every host that serves the repos' files or data. The links this module
+// builds only use github.com.
+const GITHUB_HOSTS = new Set([
+  'github.com',
+  'github.dev',
+  'codeload.github.com',
+  'raw.githubusercontent.com',
+  'api.github.com',
+]);
 
 // Sorts a link by what it points at. Links outside the three repos are not
 // this module's business ('outside'); a link into them that is not a file or
 // folder at the repo's current pin, a repo home page, a pull request or a full
 // commit is a 'violation'. GitHub ignores the case of an account or repo name,
 // accepts the www host and redirects plain http, so none of those get a link
-// past the check. Never throws.
+// past the check. The other GitHub hosts (the web editor, the zip download,
+// the raw file and the API) and a repo name that ends in .git also count as
+// links into the repos, and are never allowed. Never throws.
 export function classifyHref(href: string): HrefClass {
   if (!URL.canParse(href)) return 'outside';
   const url = new URL(href);
+  const host = url.hostname.replace(/^www\./, '');
   if (
     (url.protocol !== 'https:' && url.protocol !== 'http:') ||
-    url.hostname.replace(/^www\./, '') !== 'github.com'
+    !GITHUB_HOSTS.has(host)
   ) {
     return 'outside';
   }
-  const [owner = '', repoName = '', kind, ref, ...rest] = url.pathname
-    .split('/')
-    .filter((segment) => segment !== '');
+  const segments = url.pathname.split('/').filter((segment) => segment !== '');
+  if (host === 'api.github.com' && segments[0] === 'repos') segments.shift();
+  const [owner = '', rawName = '', kind, ref, ...rest] = segments;
+  const hasGitSuffix = GIT_SUFFIX.test(rawName);
+  const repoName = rawName.replace(GIT_SUFFIX, '');
   const repo = PROOF_REPOS.find((name) => name === repoName.toLowerCase());
   if (owner.toLowerCase() !== OWNER || repo === undefined) return 'outside';
+  if (host !== 'github.com' || hasGitSuffix) return 'violation';
   if (url.protocol !== 'https:') return 'violation';
   if (url.hash !== '' || url.search !== '') return 'violation';
   if (kind === undefined) return 'repo-root';

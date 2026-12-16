@@ -11,8 +11,17 @@ import {
 
 const TOKEN = 'ghp_synthetic-token-value-1234567890';
 
-type Reply = { status: number; body: unknown };
-type Request = { url: string; method?: string; headers: Headers };
+type Reply = {
+  status: number;
+  body: unknown;
+  headers?: Record<string, string>;
+};
+type Request = {
+  url: string;
+  method?: string;
+  headers: Headers;
+  signal?: AbortSignal | null;
+};
 
 const targets = Object.values(proofTargets) as ProofTarget[];
 
@@ -35,11 +44,15 @@ function fakeFetcher(override?: (route: string) => Reply | undefined) {
       url,
       method: init?.method,
       headers: new Headers(init?.headers),
+      signal: init?.signal,
     });
     const route = url.replace('https://api.github.com', '');
     const replaced = override?.(route);
     const reply = replaced ?? defaultReply(route);
-    return new Response(JSON.stringify(reply.body), { status: reply.status });
+    return new Response(JSON.stringify(reply.body), {
+      status: reply.status,
+      headers: reply.headers,
+    });
   }) as typeof fetch;
   return { fetcher, requests };
 }
@@ -57,11 +70,32 @@ function defaultReply(route: string): Reply {
   return { status: 404, body: { message: 'Not Found' } };
 }
 
+// Waits go through a recorder, so no test waits for real.
 async function run(override?: (route: string) => Reply | undefined) {
   const { fetcher, requests } = fakeFetcher(override);
-  const problems = await checkProofLinks({ token: TOKEN, fetcher });
-  return { problems, requests };
+  const sleeps: number[] = [];
+  const sleep = async (ms: number) => {
+    sleeps.push(ms);
+  };
+  const problems = await checkProofLinks({ token: TOKEN, fetcher, sleep });
+  return { problems, requests, sleeps };
 }
+
+// Answers the routes that `match` picks with the replies in order (the last
+// one repeats), and counts how often those routes were asked.
+function sequence(match: (route: string) => boolean, replies: Reply[]) {
+  const state = { calls: 0 };
+  const override = (route: string): Reply | undefined => {
+    if (!match(route)) return undefined;
+    const reply = replies[Math.min(state.calls, replies.length - 1)];
+    state.calls += 1;
+    return reply;
+  };
+  return { override, state };
+}
+
+const isDropTrackerTree = (route: string) =>
+  route.includes('/drop-tracker/git/trees/');
 
 describe('checkProofLinks', () => {
   it('reports no problem when everything exists at its pin', async () => {
@@ -229,7 +263,155 @@ describe('checkProofLinks', () => {
     const failing = (async () => {
       throw new Error(`socket closed for Bearer ${TOKEN}`);
     }) as typeof fetch;
-    const problems = await checkProofLinks({ token: TOKEN, fetcher: failing });
+    const problems = await checkProofLinks({
+      token: TOKEN,
+      fetcher: failing,
+      sleep: async () => {},
+    });
+    expect(problems.length).toBeGreaterThan(0);
+    for (const problem of problems) expect(problem).not.toContain(TOKEN);
+  });
+
+  it('tries a route again after a 503 and reports nothing when the second reply is healthy', async () => {
+    const tree = sequence(isDropTrackerTree, [
+      { status: 503, body: { message: 'Service Unavailable' } },
+      { status: 200, body: treeFor('drop-tracker') },
+    ]);
+    const { problems, sleeps } = await run(tree.override);
+    expect(problems).toEqual([]);
+    expect(tree.state.calls).toBe(2);
+    expect(sleeps).toEqual([1000]);
+  });
+
+  it('reports a 404 after one request, so a missing target is never hidden', async () => {
+    const tree = sequence(isDropTrackerTree, [
+      { status: 404, body: { message: 'Not Found' } },
+    ]);
+    const { problems, sleeps } = await run(tree.override);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('404');
+    expect(tree.state.calls).toBe(1);
+    expect(sleeps).toEqual([]);
+  });
+
+  it('reports a 422 after one request', async () => {
+    const tree = sequence(isDropTrackerTree, [
+      { status: 422, body: { message: 'Unprocessable' } },
+    ]);
+    const { problems } = await run(tree.override);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('422');
+    expect(tree.state.calls).toBe(1);
+  });
+
+  it('gives up after three requests on a 503, waiting 1 s and then 2 s', async () => {
+    const tree = sequence(isDropTrackerTree, [
+      { status: 503, body: { message: 'Service Unavailable' } },
+    ]);
+    const { problems, sleeps } = await run(tree.override);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('returned HTTP 503');
+    expect(tree.state.calls).toBe(3);
+    expect(sleeps).toEqual([1000, 2000]);
+  });
+
+  it('tries a 429 again', async () => {
+    const tree = sequence(isDropTrackerTree, [
+      { status: 429, body: { message: 'Too Many Requests' } },
+      { status: 200, body: treeFor('drop-tracker') },
+    ]);
+    const { problems } = await run(tree.override);
+    expect(problems).toEqual([]);
+    expect(tree.state.calls).toBe(2);
+  });
+
+  it('tries a rate-limited 403 again, and reports a plain 403 after one request', async () => {
+    const limited = sequence(isDropTrackerTree, [
+      {
+        status: 403,
+        body: { message: 'API rate limit exceeded' },
+        headers: { 'x-ratelimit-remaining': '0' },
+      },
+      { status: 200, body: treeFor('drop-tracker') },
+    ]);
+    const first = await run(limited.override);
+    expect(first.problems).toEqual([]);
+    expect(limited.state.calls).toBe(2);
+
+    const withRetryAfter = sequence(isDropTrackerTree, [
+      {
+        status: 403,
+        body: { message: 'secondary rate limit' },
+        headers: { 'retry-after': '1' },
+      },
+      { status: 200, body: treeFor('drop-tracker') },
+    ]);
+    const second = await run(withRetryAfter.override);
+    expect(second.problems).toEqual([]);
+    expect(withRetryAfter.state.calls).toBe(2);
+
+    const plain = sequence(isDropTrackerTree, [
+      { status: 403, body: { message: 'Forbidden' } },
+    ]);
+    const third = await run(plain.override);
+    expect(third.problems).toHaveLength(1);
+    expect(third.problems[0]).toContain('403');
+    expect(plain.state.calls).toBe(1);
+  });
+
+  it('puts an abort signal on every request', async () => {
+    const { requests } = await run();
+    expect(requests.length).toBeGreaterThan(0);
+    for (const request of requests) {
+      expect(request.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it('aborts a request that hangs, tries it three times and then reports it', async () => {
+    const { fetcher: healthy } = fakeFetcher();
+    let hung = 0;
+    const fetcher = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes('/drop-tracker/git/trees/')) {
+        return healthy(input, init);
+      }
+      hung += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new Error(`timed out for Bearer ${TOKEN}`));
+        });
+      });
+    }) as typeof fetch;
+    const problems = await checkProofLinks({
+      token: TOKEN,
+      fetcher,
+      sleep: async () => {},
+      timeoutMs: 5,
+    });
+    expect(hung).toBe(3);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(
+      'the request failed before a response arrived',
+    );
+    expect(problems[0]).not.toContain(TOKEN);
+  });
+
+  it('keeps each run separate: two runs at once report their own problems', async () => {
+    const broken = run((route) =>
+      route.includes('/pulls/')
+        ? { status: 200, body: { merged: false } }
+        : undefined,
+    );
+    const healthy = run();
+    const [a, b] = await Promise.all([broken, healthy]);
+    expect(a.problems).toHaveLength(1);
+    expect(b.problems).toEqual([]);
+  });
+
+  it('never puts the token in a problem after retries either', async () => {
+    const { problems } = await run(() => ({
+      status: 503,
+      body: { message: `unavailable ${TOKEN}` },
+    }));
     expect(problems.length).toBeGreaterThan(0);
     for (const problem of problems) expect(problem).not.toContain(TOKEN);
   });
