@@ -101,6 +101,20 @@ describe('resendSender', () => {
     );
   });
 
+  it('sends the trimmed key and recipient when the variables are padded', async () => {
+    const { fetchImpl, calls } = fakeFetch();
+    const sender = resendSender(
+      { RESEND_API_KEY: `  ${KEY}\n`, CONTACT_TO_EMAIL: `\t${TO} \r\n` },
+      { fetchImpl, log: logger() },
+    );
+    await expect(sender.send(MESSAGE)).resolves.toBe(true);
+
+    expect(calls).toHaveLength(1);
+    const headers = new Headers(calls[0].init.headers);
+    expect(headers.get('authorization')).toBe(`Bearer ${KEY}`);
+    expect(bodyOf(calls[0]).to).toBe(TO);
+  });
+
   it('never takes the recipient or sender from the message', async () => {
     const { fetchImpl, calls } = fakeFetch();
     const sender = resendSender(ENV, { fetchImpl, log: logger() });

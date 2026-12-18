@@ -1,0 +1,46 @@
+name: Full Pipeline
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  vet:
+    runs-on: ubuntu-latest
+  lint:
+    runs-on: ubuntu-latest
+  test:
+    runs-on: ubuntu-latest
+  gitleaks:
+    runs-on: ubuntu-latest
+  trivy-fs:
+    runs-on: ubuntu-latest
+  frontend-test:
+    runs-on: ubuntu-latest
+  coverage-comment:
+    needs: [test, frontend-test]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+  changes:
+    runs-on: ubuntu-latest
+  migration-check:
+    needs: [changes]
+    runs-on: ubuntu-latest
+  n1-boot:
+    needs: [changes]
+    runs-on: ubuntu-latest
+  build-scan:
+    needs: [vet, lint, test, gitleaks, trivy-fs, frontend-test, migration-check, n1-boot]
+    runs-on: ubuntu-latest
+  release:
+    needs: [build-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+  deploy:
+    needs: [release]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.release.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:

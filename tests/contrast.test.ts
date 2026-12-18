@@ -154,6 +154,49 @@ describe('cover gradient from --line to --bg', () => {
   );
 });
 
+// The excerpt's ground is color-mix(in srgb, --surface 55%, --bg) and its
+// emphasised line lays 12% of --hi over that ground.
+describe('code excerpt on the case study page', () => {
+  const ground = mix(rgb('--bg'), rgb('--surface'), 0.55);
+  const emphasised = mix(ground, rgb('--hi'), 0.12);
+
+  it.each([
+    ['text on the ground', '--text', ground, 12.97],
+    ['line numbers on the ground', '--muted', ground, 5.54],
+    ['the emphasised line text', '--head', emphasised, 8.92],
+    ['the emphasised line number', '--hi', emphasised, 8.78],
+  ] as const)('%s is %d', (_name, fg, bg, expected) => {
+    const r = ratioRgb(rgb(fg), bg);
+    expect(round(r)).toBe(expected);
+    expect(passesAA(r)).toBe(true);
+  });
+});
+
+// The dashed pull-request group stroke is --muted at 70% over --bg. During the
+// pipeline run-through every step starts at --pipe-dim opacity, so its text is
+// --text at that share over --bg. The dim state only exists while the motion
+// gate is on and the run has not started (never with reduced motion or without
+// script), and the stage list under the drawing is never dimmed.
+describe('pipeline diagram', () => {
+  const NON_TEXT_MINIMUM = 3;
+
+  it('keeps the dashed pull-request stroke at 3.58, above the 3:1 non-text minimum', () => {
+    const stroke = mix(rgb('--bg'), rgb('--muted'), 0.7);
+    const r = ratioRgb(stroke, rgb('--bg'));
+    expect(round(r)).toBe(3.58);
+    expect(r).toBeGreaterThanOrEqual(NON_TEXT_MINIMUM);
+  });
+
+  it('documents the transient dim state as 1.82, below the minimum', () => {
+    const dim = Number(token('--pipe-dim'));
+    expect(dim).toBe(0.22);
+    const text = mix(rgb('--bg'), rgb('--text'), dim);
+    const r = ratioRgb(text, rgb('--bg'));
+    expect(round(r)).toBe(1.82);
+    expect(r).toBeLessThan(NON_TEXT_MINIMUM);
+  });
+});
+
 describe('contrast helpers', () => {
   it('treats the AA threshold as inclusive (adjacency)', () => {
     expect(passesAA(4.5)).toBe(true);

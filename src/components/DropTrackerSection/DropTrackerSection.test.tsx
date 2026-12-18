@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import layerStyles from '@/components/LayerList/LayerList.module.css';
 import { deluxeNotification } from '@/lib/deluxe-notification';
 import en from '@/messages/en.json';
 import es from '@/messages/es.json';
@@ -112,28 +113,28 @@ for (const locale of ['en', 'es'] as const) {
       const rows = [...host.querySelectorAll('ol > li')];
       expect(rows).toHaveLength(5);
       expect(
-        rows.map((row) => row.querySelector(`.${styles.role}`)?.textContent),
+        rows.map(
+          (row) => row.querySelector(`.${layerStyles.role}`)?.textContent,
+        ),
       ).toEqual(ORDER.map((key) => m.layers[key]));
       expect(
-        rows.map((row) => row.querySelector(`.${styles.credit}`)?.textContent),
+        rows.map(
+          (row) => row.querySelector(`.${layerStyles.credit}`)?.textContent,
+        ),
       ).toEqual(CREDITS);
     });
 
     it('marks only the last row as the deployment row', async () => {
       const host = await render(locale);
       const rows = [...host.querySelectorAll('ol > li')];
-      expect(rows.map((row) => row.classList.contains(styles.deploy))).toEqual([
-        false,
-        false,
-        false,
-        false,
-        true,
-      ]);
+      expect(
+        rows.map((row) => row.classList.contains(layerStyles.deploy)),
+      ).toEqual([false, false, false, false, true]);
     });
 
     it('keeps the tool names out of translation', async () => {
       const host = await render(locale);
-      const credits = [...host.querySelectorAll(`.${styles.credit}`)];
+      const credits = [...host.querySelectorAll(`.${layerStyles.credit}`)];
       expect(credits).toHaveLength(5);
       for (const credit of credits) {
         expect(credit.getAttribute('translate')).toBe('no');

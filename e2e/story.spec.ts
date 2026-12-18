@@ -28,65 +28,6 @@ const escapeRegExp = (text: string) =>
 
 for (const locale of locales) {
   const m = messages[locale];
-  const stub = `/${locale}/projects/drop-tracker`;
-
-  test.describe(`stub on ${stub}`, () => {
-    test('has the only h1, a back link home, the marked paragraph and the repository link', async ({
-      page,
-    }) => {
-      await page.goto(stub);
-      const main = page.locator('main#main');
-
-      const h1 = page.getByRole('heading', { level: 1 });
-      await expect(h1).toHaveCount(1);
-      await expect(h1).toHaveText(m.CaseStudy.title);
-
-      const back = main.getByRole('link', { name: m.CaseStudy.back });
-      await expect(back).toHaveAttribute('href', `/${locale}`);
-      await expect(back).not.toHaveAttribute('target', /.*/);
-
-      const paragraph = main.locator('p[data-placeholder]');
-      await expect(paragraph).toHaveCount(1);
-      await expect(paragraph).toHaveText(m.CaseStudy.body);
-
-      await expect(page).toHaveTitle(m.CaseStudy.metaTitle);
-    });
-
-    test('opens the repository in a new tab and says so in the link name', async ({
-      page,
-    }) => {
-      await page.goto(stub);
-      const repo = page.locator('main#main a[target="_blank"]');
-
-      await expect(repo).toHaveCount(1);
-      await expect(repo).toHaveAttribute(
-        'href',
-        'https://github.com/danielrpof/drop-tracker',
-      );
-      await expect(repo).toHaveAttribute('rel', /noopener/);
-      await expect(repo).toHaveAccessibleName(
-        new RegExp(
-          `^${escapeRegExp(m.CaseStudy.repo)}.*${escapeRegExp(m.Proof.newTab)}$`,
-        ),
-      );
-      await expect(repo).toHaveAccessibleName(
-        `${m.CaseStudy.repo}${m.Proof.repoAt.replace('{repo}', 'drop-tracker')} ${m.Proof.newTab}`,
-      );
-    });
-
-    test('does not scroll sideways at 320px', async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 568 });
-      await page.goto(stub);
-
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
-    });
-  });
-
   test.describe(`drop-tracker on /${locale}`, () => {
     const section = '#drop-tracker';
     const tags = [

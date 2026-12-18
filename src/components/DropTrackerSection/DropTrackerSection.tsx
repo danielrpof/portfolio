@@ -1,10 +1,11 @@
-import Image, { getImageProps } from 'next/image';
+import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { DropNotification } from '@/components/DropNotification/DropNotification';
+import { LayerList } from '@/components/LayerList/LayerList';
 import { InternalLink, ProofLink } from '@/components/ProofLink/ProofLink';
 import { deluxeNotification } from '@/lib/deluxe-notification';
 import { repoUrl } from '@/lib/proof-links';
-import { DemoVideo } from './DemoVideo';
+import { DemoMedia } from './DemoMedia';
 import styles from './DropTrackerSection.module.css';
 
 // The credits are names of tools, never translated, so they live here and only
@@ -46,35 +47,16 @@ export async function DropTrackerSection() {
     getTranslations('Notification'),
   ]);
 
-  // The poster is optimised at a size Next already generates. The first
-  // candidate of the source set is the 1x URL; the plain src is the 2x one.
-  const { props: posterProps } = getImageProps({
-    src: '/placeholders/poster.png',
-    width: 1200,
-    height: 675,
-    quality: 75,
-    alt: '',
-  });
-  const posterSrc = (posterProps.srcSet ?? posterProps.src)
-    .split(',')[0]
-    .trim()
-    .split(' ')[0];
-
   return (
     <div className={styles.grid}>
       <div className={styles.videoBlock} data-entrance-item>
-        <DemoVideo
-          src="/placeholders/demo.webm"
-          posterSrc={posterSrc}
+        <DemoMedia
           title={t('videoTitle')}
           label={t('posterLabel')}
           errorText={t('videoError')}
-          placeholder
+          summary={t('descriptionSummary')}
+          description={t('description')}
         />
-        <details className={styles.description} data-placeholder="">
-          <summary>{t('descriptionSummary')}</summary>
-          <p>{t('description')}</p>
-        </details>
       </div>
       <div className={styles.notif} data-entrance-item>
         <DropNotification
@@ -116,19 +98,15 @@ export async function DropTrackerSection() {
         ))}
       </ul>
       <div className={styles.diagram} data-entrance-item>
-        <ol className={styles.layers} aria-label={t('layersLabel')}>
-          {layers.map(({ key, credit }) => (
-            <li
-              key={key}
-              className={key === 'shippedWith' ? styles.deploy : undefined}
-            >
-              <span className={styles.role}>{t(`layers.${key}`)}</span>
-              <span className={styles.credit} translate="no">
-                {credit}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <LayerList
+          label={t('layersLabel')}
+          rows={layers.map(({ key, credit }) => ({
+            key,
+            role: t(`layers.${key}`),
+            credit,
+            deploy: key === 'shippedWith',
+          }))}
+        />
       </div>
       <div className={styles.meta} data-entrance-item>
         <ul className={styles.tags} aria-label={t('tagsLabel')}>

@@ -33,14 +33,27 @@ const sectionContent = {
 } satisfies Record<SectionId, SectionContent | null>;
 
 export default async function HomePage() {
-  const s = await getTranslations('Sections');
+  const [s, t] = await Promise.all([
+    getTranslations('Sections'),
+    getTranslations('Tracklist'),
+  ]);
 
   return (
     <main id="main" className={styles.main}>
       <div className={styles.heroFrame}>
         <Grooves />
         <div className={`wrap ${styles.frameInner}`}>
-          <Hero tracklist={<Tracklist />} />
+          <Hero
+            tracklist={
+              <Tracklist
+                label={t('label')}
+                items={sections.map(({ id, key }) => ({
+                  id,
+                  label: s(`${key}.title`),
+                }))}
+              />
+            }
+          />
         </div>
       </div>
       <div data-hero-end aria-hidden="true" className={styles.heroEnd} />

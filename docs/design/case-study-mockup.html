@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case study layout mockup</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@400,500,600,700&f[]=satoshi@400,500,700&display=swap">
+<style>
+  /* Vinyl sleeve palette and scale, copied from src/app/tokens.css. Dark only. */
+  :root {
+    color-scheme: dark;
+    --bg: #2b0f16;
+    --surface: #44161f;
+    --line: #5a2330;
+    --head: #d7dbe2;
+    --text: #ece3de;
+    --muted: #b88a92;
+    --hi: #ffd60a;
+
+    --head-font: "Chillax", sans-serif;
+    --body-font: "Satoshi", sans-serif;
+    --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', 'Menlo', 'Consolas', monospace;
+
+    --space-xs: 0.25rem; --space-sm: 0.5rem; --space-md: 1rem; --space-lg: 1.5rem;
+    --space-xl: 2rem; --space-2xl: 3rem; --space-3xl: 4rem; --space-4xl: 6rem;
+
+    --gutter: 1rem;
+    --text-small: 0.875rem;
+    --leading-h1: 1.08; --leading-h2: 1.1; --leading-body: 1.55; --leading-small: 1.5; --leading-tight: 1.3; --leading-lede: 1.4;
+    --tracking-h1: -0.02em; --tracking-h2: -0.015em; --tracking-tight: -0.005em; --tracking-small: 0.01em;
+
+    --radius-sm: 0.25rem; --radius-md: 0.5rem; --radius-lg: 1rem; --radius-pill: 999px;
+    --border: 1px solid var(--line);
+    --ratio-video: 16 / 9;
+
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ease-standard: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #1a1a1a; }
+  body { font: 14px/1.4 system-ui, sans-serif; }
+
+  /* ---------- review chrome (not part of the site) ---------- */
+  .review {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; justify-content: center;
+    padding: 9px 16px; background: #f5f5f5; color: #222; border-bottom: 1px solid #ddd;
+    font: 13px/1.3 system-ui, sans-serif;
+  }
+  .review .group { display: flex; gap: 5px; align-items: center; }
+  .review button {
+    font: inherit; padding: 5px 11px; border-radius: 6px; border: 1px solid #bbb;
+    background: #fff; color: #222; cursor: pointer; transition: background .15s ease;
+  }
+  .review button:hover { background: #e9e9e9; }
+  .review button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+
+  .frame { container: frame / inline-size; margin: 0 auto; background: var(--bg); transition: width .2s ease; }
+  .frame[data-w="390"] { width: 390px; margin: 28px auto 60px; outline: 1px solid #555; }
+
+  /* ---------- site ---------- */
+  .page {
+    --text-h1: clamp(2.25rem, 1.5rem + 3.2cqi, 3.625rem);
+    --text-h2: clamp(2rem, 1.4rem + 2.6cqi, 3.25rem);
+    --text-body: clamp(1rem, 0.8rem + 0.55cqi, 1.125rem);
+    --col: 40rem;
+    --pill-fill: var(--surface);
+    background: var(--bg); color: var(--text);
+    font-family: var(--body-font); font-size: var(--text-body); line-height: var(--leading-body);
+    overflow: hidden;
+  }
+  .page h1, .page h2, .page h3 { font-family: var(--head-font); color: var(--head); }
+  .page a { color: var(--hi); text-underline-offset: 3px; }
+  .page :focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; border-radius: 2px; }
+  .glyph { font-family: var(--body-font); }
+  .path { font-family: var(--font-mono); font-size: 0.86em; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 22px var(--gutter); max-width: 72.5rem; margin: 0 auto; }
+  .topbar .name { font-family: var(--head-font); font-weight: 600; font-size: 20px; color: var(--head); }
+  .topbar nav { display: flex; gap: 18px; align-items: center; font-size: 16px; }
+  .lang { display: inline-flex; border: var(--border); border-radius: 999px; padding: 3px; }
+  .lang span { padding: 3px 10px; border-radius: 999px; color: var(--muted); cursor: pointer; }
+  .lang span.on { background: var(--surface); color: var(--text); }
+  .page .cv { color: var(--bg); background: var(--hi); padding: 7px 16px; border-radius: 999px; text-decoration: none; font-weight: 600; }
+
+  /* the reading grid: col sits centred, wide and full are the breakout tracks */
+  .cs {
+    display: grid;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter), 1fr)
+      [wide-start] minmax(0, 10rem)
+      [col-start] min(var(--col), 100% - 2 * var(--gutter)) [col-end]
+      minmax(0, 10rem) [wide-end]
+      minmax(var(--gutter), 1fr) [full-end];
+    padding-bottom: var(--space-4xl);
+  }
+  .cs > * { grid-column: col; }
+
+  /* opening */
+  .back { margin-top: var(--space-xl); font-weight: 500; text-decoration: none; justify-self: start; }
+  .back:hover { text-decoration: underline; }
+  .cs h1 { margin-top: var(--space-lg); font-size: var(--text-h1); line-height: var(--leading-h1); letter-spacing: var(--tracking-h1); font-weight: 600; }
+  .summary { margin-top: var(--space-md); font-size: 1.15em; line-height: var(--leading-lede); color: var(--text); max-width: 34ch; }
+  .facts { margin-top: var(--space-xl); display: grid; grid-template-columns: 1.7fr 1fr auto; gap: var(--space-md) var(--space-xl); padding-top: var(--space-md); border-top: var(--border); font-size: var(--text-small); line-height: var(--leading-small); }
+  .facts dt { color: var(--muted); }
+  .facts dd { color: var(--text); margin-top: 2px; }
+
+  /* tracklist of chapters */
+  .chapters { margin-top: var(--space-2xl); list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 var(--space-md); border-top: var(--border); counter-reset: ch; }
+  .chapters a { display: block; min-height: 2.75rem; padding: var(--space-sm) 0 var(--space-xs); color: var(--text); text-decoration: none; font-size: 15px; line-height: 1.3; }
+  .chapters a b { display: block; font-family: var(--head-font); font-weight: 600; font-size: var(--text-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chapters a:hover { color: var(--hi); }
+
+  /* chapters */
+  .chapter { margin-top: var(--space-4xl); scroll-margin-top: 60px; }
+  .chapter h2 { font-size: var(--text-h2); line-height: var(--leading-h2); letter-spacing: var(--tracking-h2); font-weight: 600; display: flex; gap: 0.45em; align-items: baseline; }
+  .chapter h2 .no { font-size: 0.42em; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.2em; }
+  .chapter p { margin-top: var(--space-md); }
+  .chapter h2 + p { margin-top: var(--space-lg); }
+  .chapter code { font-family: var(--font-mono); font-size: 0.88em; color: var(--head); }
+  .proof { display: inline-flex; gap: 0.35em; align-items: baseline; margin-top: var(--space-sm); font-size: var(--text-small); font-weight: 500; }
+
+  /* demo */
+  .video { margin-top: var(--space-lg); aspect-ratio: var(--ratio-video); border-radius: var(--radius-md); background: var(--surface); border: var(--border); position: relative; display: grid; place-items: center; cursor: pointer; transition: border-color .15s ease; }
+  .video:hover { border-color: var(--muted); }
+  .video .playbtn { width: 64px; height: 64px; border-radius: 50%; background: var(--hi); display: grid; place-items: center; transition: transform .15s ease; }
+  .video:hover .playbtn { transform: scale(1.05); }
+  .video .playbtn::after { content: ""; border-left: 19px solid var(--bg); border-top: 11px solid transparent; border-bottom: 11px solid transparent; margin-left: 5px; }
+  .video .cap { position: absolute; bottom: 12px; left: 16px; font-size: var(--text-small); color: var(--muted); }
+  .video.err .cap { color: var(--text); }
+  details.textalt { margin-top: var(--space-sm); font-size: var(--text-small); }
+  details.textalt summary { cursor: pointer; color: var(--text); font-weight: 500; padding: var(--space-xs) 0; }
+  details.textalt summary:hover { color: var(--hi); }
+  details.textalt p { margin-top: var(--space-xs); color: var(--muted); max-width: 60ch; }
+
+  /* architecture layers */
+  .layers { list-style: none; padding: 0; margin-top: var(--space-lg); display: grid; gap: 8px; }
+  .layers li { background: var(--surface); border-radius: var(--radius-md); padding: 12px 16px; display: flex; justify-content: space-between; gap: 12px; font-size: 16px; }
+  .layers li span:last-child { color: var(--muted); text-align: right; }
+  .layers li.deploy { background: transparent; border: 1px dashed var(--line); margin-top: 6px; }
+
+  /* excerpt */
+  .excerpt { margin-top: var(--space-lg); }
+  .excerpt pre {
+    font-family: var(--font-mono); font-size: 13.5px; line-height: 1.6; color: var(--text);
+    background: color-mix(in srgb, var(--surface) 55%, var(--bg)); border-left: 2px solid var(--line);
+    padding: var(--space-md) var(--space-md) var(--space-md) 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    white-space: pre-wrap; overflow-wrap: anywhere; counter-reset: ln 836;
+  }
+  .excerpt pre span { display: block; padding-left: 3.4em; text-indent: -2.4em; }
+  .excerpt pre span::before { counter-increment: ln; content: counter(ln, decimal) ""; display: inline-block; width: 2.4em; padding-right: 1em; text-align: right; color: var(--muted); text-indent: 0; margin-left: -1em; }
+  .excerpt pre span.em { background: color-mix(in srgb, var(--hi) 12%, transparent); box-shadow: inset 2px 0 0 var(--hi); color: var(--head); }
+  .excerpt pre span.em::before { color: var(--hi); }
+
+  /* ADR + bug blocks: one quiet labelled ladder, shared */
+  .ladder { margin-top: var(--space-lg); padding: var(--space-lg) 0 0; border-top: var(--border); }
+  .ladder h3 { font-size: 1.35em; line-height: var(--leading-tight); font-weight: 600; }
+  .ladder .ref { font-size: var(--text-small); color: var(--muted); margin-top: 2px; }
+  .ladder dl { margin-top: var(--space-md); display: grid; grid-template-columns: 8.5rem 1fr; gap: var(--space-sm) var(--space-lg); }
+  .ladder dt { color: var(--muted); font-size: var(--text-small); padding-top: 0.2em; }
+  .ladder dd { margin: 0; }
+  .ladder .links { margin-top: var(--space-md); display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
+  .ladder .links .proof { margin-top: 0; }
+
+  /* what's next ending */
+  .ending { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { padding: 10px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 16px; border: var(--border); transition: background .15s ease, border-color .15s ease; }
+  .page .btn { color: var(--text); }
+  .page .btn.primary { background: var(--hi); color: var(--bg); border-color: var(--hi); }
+  .page .btn:hover { border-color: var(--muted); }
+
+  footer.foot { margin-top: var(--space-3xl); padding: var(--space-xl) var(--gutter) var(--space-3xl); border-top: var(--border); color: var(--muted); font-size: var(--text-small); text-align: center; }
+  footer.foot code { font-family: var(--font-mono); color: var(--text); }
+
+  /* ---------- the pipeline figure ---------- */
+  .pipe { margin-top: var(--space-xl); container: fig / inline-size; }
+  .pipe .canvas { display: flex; justify-content: center; }
+  .pipe svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pipe svg.dg-h { display: none; }
+  @container fig (min-width: 560px) { .pipe svg.dg-h { display: block; } .pipe svg.dg-v { display: none; } }
+
+  .dg .grp { fill: none; stroke: var(--line); stroke-width: 1; }
+  .dg .grp.pr { stroke: var(--muted); stroke-dasharray: 5 4; stroke-opacity: .7; }
+  .dg .stage { font: 600 14px var(--head-font); fill: var(--head); }
+  .dg .stage.pr { font: 500 13px var(--body-font); fill: var(--muted); }
+  .dg .job rect { fill: var(--pill-fill); stroke: var(--line); }
+  .dg .job text { font: 500 14px var(--body-font); fill: var(--text); }
+  .dg .job.end rect { fill: var(--hi); stroke: var(--hi); }
+  .dg .job.end text { fill: var(--bg); font-weight: 700; }
+  .dg .gate { font: 400 13px var(--body-font); fill: var(--muted); }
+  .dg .e { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+  .dg .e.dash { stroke-dasharray: 4 4; }
+  .dg .arrowhead { fill: var(--muted); }
+
+  /* the one run-through: stages light up in needs order, opacity + transform only */
+  .dg [data-s] { transform-box: fill-box; }
+  .pipe.armed .dg [data-s] { opacity: .22; transform: translateY(4px); }
+  .pipe.run .dg [data-s] { animation: light 170ms var(--ease-out) calc(var(--s) * 90ms) both; }
+  @keyframes light { from { opacity: .22; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pipe.armed .dg [data-s] { opacity: 1; transform: none; }
+    .pipe.run .dg [data-s] { animation: none; }
+  }
+
+  /* text equivalent */
+  .pipe .eq-intro { margin-top: var(--space-lg); font-size: var(--text-small); color: var(--muted); }
+  .stages { list-style: none; padding: 0; margin-top: var(--space-sm); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md) var(--space-lg); font-size: var(--text-small); line-height: var(--leading-small); }
+  .stages > li { border-top: var(--border); padding-top: var(--space-sm); }
+  .stages .st { display: block; font-family: var(--head-font); font-weight: 600; color: var(--head); font-size: 15px; }
+  .stages .jobs { list-style: none; padding: 0; margin-top: 2px; }
+  .stages .when { color: var(--muted); margin-top: 2px; }
+  .pipe .proof { margin-top: var(--space-md); }
+
+  /* The diagram breaks out to the wide track; the list and prose stay in the column */
+  .pipe { grid-column: wide; display: grid; grid-template-columns: [wide-start] 1fr [col-start] min(var(--col), 100%) [col-end] 1fr [wide-end]; }
+  .pipe > * { grid-column: col; }
+  .pipe > .canvas { grid-column: wide; }
+
+
+  /* narrow pages (390px) */
+  @container frame (max-width: 700px) {
+    .topbar nav .gh { display: none; }
+    .facts { grid-template-columns: 1fr 1fr; }
+    .facts .stack { grid-column: 1 / -1; }
+    .chapters { grid-template-columns: 1fr 1fr; }
+    .stages { grid-template-columns: 1fr 1fr; }
+    .ladder dl { grid-template-columns: 1fr; gap: 0; }
+    .ladder dt { padding-top: var(--space-sm); }
+    .layers li { flex-direction: column; gap: 0; }
+    .layers li span:last-child { text-align: left; }
+    .excerpt pre { font-size: 12.5px; }
+    /* at 390px the column gutters give way and the diagram runs edge to edge */
+    .pipe { grid-column: full; padding-inline: 6px; }
+    .pipe > * { padding-inline: calc(var(--gutter) - 6px); }
+    .pipe > .canvas { padding-inline: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="review" role="toolbar" aria-label="Mockup controls">
+  <div class="group"><strong>Width:</strong>
+    <button data-w="full" aria-pressed="true">Desktop</button>
+    <button data-w="390" aria-pressed="false">390px</button>
+  </div>
+  <div class="group"><button id="replay">Replay run-through</button><button id="jump">Jump to diagram</button></div>
+</div>
+
+<div class="frame" id="frame" data-w="full">
+<div class="page" id="page">
+
+  <header class="topbar">
+    <div class="name">Daniel Restrepo</div>
+    <nav>
+      <a class="gh" href="#">GitHub</a>
+      <a class="gh" href="#">LinkedIn</a>
+      <span class="lang" aria-label="Language"><span class="on">EN</span><span>ES</span></span>
+      <a class="cv" href="#">CV</a>
+    </nav>
+  </header>
+
+  <main class="cs" id="main">
+    <a class="back" href="#"><span class="glyph" aria-hidden="true">←</span> Back to home</a>
+    <h1>Drop-tracker</h1>
+    <p class="summary">A self-hosted app that posts to Discord the moment an artist I follow releases something, guest verses and deluxe tracks included.</p>
+
+    <dl class="facts">
+      <div class="stack"><dt>Built with</dt><dd>React, TypeScript, Go, PostgreSQL, Docker, Terraform, Azure</dd></div>
+      <div><dt>Code</dt><dd><a href="#">danielrpof/drop-tracker <span class="glyph" aria-hidden="true">↗</span></a></dd></div>
+      <div><dt>Reading time</dt><dd>9 minutes</dd></div>
+    </dl>
+
+    <nav aria-label="Chapters">
+      <ol class="chapters">
+        <li><a href="#problem"><b>1</b>Problem</a></li>
+        <li><a href="#demo"><b>2</b>Demo</a></li>
+        <li><a href="#architecture"><b>3</b>Architecture</a></li>
+        <li><a href="#ci-pipeline"><b>4</b>CI pipeline</a></li>
+        <li><a href="#infrastructure"><b>5</b>Infrastructure</a></li>
+        <li><a href="#key-decisions"><b>6</b>Key decisions</a></li>
+        <li><a href="#bugs"><b>7</b>Bugs found and fixed</a></li>
+        <li><a href="#whats-next"><b>8</b>What's next</a></li>
+      </ol>
+    </nav>
+
+    <section class="chapter" id="problem">
+      <h2><span class="no">1</span>Problem</h2>
+      <p>Streaming apps tell you when an artist puts out an album. They rarely tell you when that artist turns up as a guest on someone else's track, or when a deluxe edition adds five songs to a record you already own.</p>
+      <p>I wanted one message, in a Discord channel I already read, as soon as anything new appeared for the artists I follow. Drop-tracker checks for releases on a schedule, remembers what it has already announced, and posts each one once.</p>
+    </section>
+
+    <section class="chapter" id="demo">
+      <h2><span class="no">2</span>Demo</h2>
+      <p>Adding an artist to the watchlist, then the alert arriving in Discord.</p>
+      <div class="video" id="video" role="button" tabindex="0" aria-label="Play the demo">
+        <div class="playbtn"></div><span class="cap">Demo recording coming soon</span>
+      </div>
+      <details class="textalt">
+        <summary>Text description of the demo</summary>
+        <p>The demo opens on the watchlist. An artist is added by name and appears in the list. A little later drop-tracker detects a release by that artist, and an alert arrives in a Discord channel with the title, the artist and the type of release.</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="architecture">
+      <h2><span class="no">3</span>Architecture</h2>
+      <p>One Go binary serves the API and runs the scheduler. PostgreSQL holds the watchlist and an outbox of alerts waiting to be sent, so an alert that hasn't gone out yet survives a restart.</p>
+      <ul class="layers" aria-label="How drop-tracker is built, from the interface to the notifications">
+        <li><span>Interface</span><span>React, TypeScript</span></li>
+        <li><span>API and scheduler</span><span>Go</span></li>
+        <li><span>Data and outbox</span><span>PostgreSQL</span></li>
+        <li><span>Notifications</span><span>Discord webhook</span></li>
+        <li class="deploy"><span>Shipped with</span><span>Docker, GitHub Actions, Terraform, Azure Container Apps</span></li>
+      </ul>
+    </section>
+
+    <section class="chapter" id="ci-pipeline">
+      <h2><span class="no">4</span>CI pipeline</h2>
+      <p>Every push and pull request runs one workflow. Nothing is built until the checks, the security scans and the database checks have all passed, and nothing is deployed unless a release was cut from <code>main</code>.</p>
+    </section>
+
+    <figure class="pipe" id="pipe">
+      <div class="canvas" id="canvas"></div>
+      <p class="eq-intro" id="eq-intro">The first three stages run side by side. Build &amp; scan waits for all of them.</p>
+      <ul class="stages" aria-labelledby="eq-intro">
+        <li><span class="st">Checks</span><ul class="jobs"><li>vet</li><li>lint</li><li>test</li><li>frontend-test</li></ul></li>
+        <li><span class="st">Security</span><ul class="jobs"><li>gitleaks</li><li>trivy-fs</li></ul></li>
+        <li><span class="st">Database and boot</span><ul class="jobs"><li>changes</li><li>migration-check, after changes</li><li>n1-boot, after changes</li></ul></li>
+        <li><span class="st">Build &amp; scan</span><ul class="jobs"><li>build-scan</li></ul><p class="when">After every job above except changes</p></li>
+        <li><span class="st">Release</span><ul class="jobs"><li>release</li></ul><p class="when">Push to main only</p></li>
+        <li><span class="st">Deploy</span><ul class="jobs"><li>deploy</li></ul><p class="when">Push to main, only when a release is cut</p></li>
+        <li><span class="st">Pull requests only</span><ul class="jobs"><li>coverage-comment, after test and frontend-test</li><li>pr-title</li></ul></li>
+      </ul>
+      <div class="proof-wrap"><a class="proof" href="#"><span class="path">.github/workflows/full-pipeline.yml</span><span class="glyph" aria-hidden="true">↗</span></a></div>
+    </figure>
+
+    <section class="chapter" style="margin-top: var(--space-xl)">
+      <p><code>migration-check</code> and <code>n1-boot</code> run on every push, even when no migration changed. GitHub skips any job whose <code>needs</code> were skipped, so gating them at job level would have silently skipped <code>build-scan</code> too. Each one decides at step level whether there is anything to check. <code>n1-boot</code> boots the previous release against the new schema, so rolling back stays possible.</p>
+    </section>
+
+    <section class="chapter" id="infrastructure">
+      <h2><span class="no">5</span>Infrastructure</h2>
+      <p>The app runs on Azure Container Apps, provisioned with Terraform. GitHub Actions signs in to Azure through OIDC, so no cloud password lives in the repository.</p>
+      <p>The deploy job plans, refuses any plan that changes more than the app's image, applies, waits for a healthy revision, then checks <code>/ready</code> on the public URL.</p>
+      <div class="excerpt">
+<pre aria-label="Excerpt from full-pipeline.yml, lines 837 to 850"><span>- name: "Guard: only the Container App image may change"</span><span>  run: |</span><span>    set -euo pipefail</span><span>    CHANGES="$(terraform show -json tfplan | jq -c '[(.resource_changes // [])[] | select(.change.actions != ["no-op"]) | {address, actions: .change.actions}]')"</span><span>    if [ -z "$CHANGES" ] || [ "$CHANGES" = "[]" ]; then</span><span>      echo "::notice::plan has no changes"</span><span>    else</span><span>      jq -r '.[] | "\(.address) \(.actions | join(","))"' &lt;&lt;&lt;"$CHANGES"</span><span>    fi</span><span class="em">    OK="$(jq '. == [] or . == [{"address": "azurerm_container_app.main", "actions": ["update"]}]' &lt;&lt;&lt;"$CHANGES" || true)"</span><span>    if [ "$OK" != "true" ]; then</span><span>      echo "::error::apply refused: the plan changes more than the Container App image"</span><span>      exit 1</span><span>    fi</span></pre>
+        <a class="proof" href="#"><span class="path">.github/workflows/full-pipeline.yml</span><span class="glyph" aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="chapter" id="key-decisions">
+      <h2><span class="no">6</span>Key decisions</h2>
+      <p>Four decisions are written up as design records. Each one names the problem, what I chose and what it costs.</p>
+      <article class="ladder">
+        <h3>One outbox, one sender lock</h3>
+        <p class="ref">Design record 0002</p>
+        <dl>
+          <dt>Problem</dt><dd>Digest mode added a second sender to the outbox. Both senders could list the same pending alerts at the same moment and post them twice.</dd>
+          <dt>Choice</dt><dd>Every send takes one in-process lock on the notifier. A send that finds it held skips, and the next pass picks the work up, because the outbox is persistent.</dd>
+          <dt>Trade-off</dt><dd>It only holds for a single instance. A second instance would need a database-level lock.</dd>
+        </dl>
+        <div class="links"><a class="proof" href="#"><span class="path">docs/adr/0002-one-outbox-one-sender-lock.md</span><span class="glyph" aria-hidden="true">↗</span></a></div>
+      </article>
+    </section>
+
+    <section class="chapter" id="bugs">
+      <h2><span class="no">7</span>Bugs found and fixed</h2>
+      <p>Three bugs, each with what was exposed, why, and what stops it coming back.</p>
+      <article class="ladder">
+        <h3>Error redaction only understood URL-style connection strings</h3>
+        <dl>
+          <dt>Symptom</dt><dd><code>redactError</code> strips credentials from database errors before they are logged. It only matched the <code>postgres://user:pass@host</code> form. A password in a keyword/value string, <code>host=… password=…</code>, would have passed through untouched.</dd>
+          <dt>Cause</dt><dd>The pattern needed an <code>@</code>, so it could never match a <code>password=</code> assignment. Its regression test only fed it URL-style strings, so it kept passing. With the pinned pgx version the reachable path did not leak, because pgx redacts that error itself today, but nothing documents that.</dd>
+          <dt>Fix</dt><dd>A second pass replaces any <code>password=</code> assignment in every spelling libpq accepts, quoted values and URL query parameters included, and leaves messages like “password authentication failed” intact.</dd>
+          <dt>Guarded now</dt><dd>One shared fixture list runs every connection string format the config accepts through both redaction helpers, so their coverage can't drift apart again.</dd>
+        </dl>
+        <div class="links">
+          <a class="proof" href="#"><span class="path">internal/db/migrate.go</span><span class="glyph" aria-hidden="true">↗</span></a>
+          <a class="proof" href="#"><span class="path">internal/db/redact_test.go</span><span class="glyph" aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+    </section>
+
+    <section class="chapter" id="whats-next">
+      <h2><span class="no">8</span>What's next</h2>
+      <p>Drop-tracker runs as one instance on purpose: the sender lock and the in-memory poll history both rely on it. Running a second instance would start with moving that lock into the database.</p>
+      <p>The code, the design records and the full pipeline are in the repository.</p>
+      <div class="ending">
+        <a class="btn primary" href="#">View the repository <span class="glyph" aria-hidden="true">↗</span></a>
+        <a class="btn" href="#">Contact me</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">Deployed from commit <code>9c36c58</code>, all checks passed.</footer>
+</div>
+</div>
+
+<script>
+/* ---------- the job graph: one data block, both layouts generated from it ---------- */
+const GRAPH = {
+  stages: [
+    { id: 'checks',   label: 'Checks',            jobs: ['vet', 'lint', 'test', 'frontend-test'] },
+    { id: 'security', label: 'Security',          jobs: ['gitleaks', 'trivy-fs'] },
+    { id: 'db',       label: 'Database and boot', jobs: ['changes', 'migration-check', 'n1-boot'] },
+    { id: 'build',    label: 'Build & scan',      jobs: ['build-scan'] },
+    { id: 'release',  label: 'Release',           jobs: ['release'], gate: ['push to main only'] },
+    { id: 'deploy',   label: 'Deploy',            jobs: ['deploy'],  gate: ['push to main, only', 'when a release is cut'] },
+    { id: 'pr',       label: 'PR only',           jobs: ['coverage-comment', 'pr-title'] },
+  ],
+  needs: {
+    'migration-check': ['changes'], 'n1-boot': ['changes'],
+    'build-scan': ['vet', 'lint', 'test', 'gitleaks', 'trivy-fs', 'frontend-test', 'migration-check', 'n1-boot'],
+    'release': ['build-scan'], 'deploy': ['release'],
+    'coverage-comment': ['test', 'frontend-test'],
+  },
+};
+// run-through order: 0 parallel stages, 1 jobs after changes + PR branch, 2 build-scan, 3 release, 4 deploy
+const STEP = { 'migration-check': 1, 'n1-boot': 1, 'coverage-comment': 1, 'pr-title': 1, 'build-scan': 2, 'release': 3, 'deploy': 4 };
+const stepOf = j => STEP[j] ?? 0;
+
+const ctx = document.createElement('canvas').getContext('2d');
+const tw = (t, font) => { ctx.font = font; return ctx.measureText(t).width; };
+const JF = '500 14px Satoshi', SF = '600 14px Chillax', GF = '400 13px Satoshi';
+const PH = 30, GP = 12, LB = 28;
+const esc = s => s.replace(/&/g, '&amp;');
+
+function kit(prefix) {
+  const out = []; const pills = {};
+  const g = (s, inner) => out.push(`<g data-s style="--s:${s}">${inner}</g>`);
+  const pill = (j, x, y, px = 12) => {
+    const w = Math.ceil(tw(j, JF)) + 2 * px;
+    const p = { j, x, y, w, h: PH, r: x + w, b: y + PH, cx: x + w / 2, cy: y + PH / 2 };
+    const cls = j === 'deploy' ? 'job end' : 'job';
+    g(stepOf(j), `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${PH}" rx="6"/><text x="${p.cx}" y="${p.cy}" text-anchor="middle" dominant-baseline="central">${j}</text></g>`);
+    return (pills[j] = p);
+  };
+  const width = (j, px = 12) => Math.ceil(tw(j, JF)) + 2 * px;
+  const edge = (s, d, { arrow = false, dash = false } = {}) =>
+    g(s, `<path class="e${dash ? ' dash' : ''}" d="${d}"${arrow ? ` marker-end="url(#${prefix}-ah)"` : ''}/>`);
+  const box = (s, x, y, w, h, label, pr = false) =>
+    g(s, `<rect class="grp${pr ? ' pr' : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/><text class="stage${pr ? ' pr' : ''}" x="${x + GP}" y="${y + 19}">${esc(label)}</text>`);
+  const gate = (s, x, y, lines, anchor = 'start') =>
+    g(s, `<text class="gate" x="${x}" y="${y}" text-anchor="${anchor}">${lines.map((l, i) => `<tspan x="${x}" dy="${i ? 17 : 0}">${l}</tspan>`).join('')}</text>`);
+  const defs = `<defs><marker id="${prefix}-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L8,4 L0,8 z"/></marker></defs>`;
+  return { out, pills, pill, width, edge, box, gate, defs };
+}
+const stage = id => GRAPH.stages.find(s => s.id === id);
+
+/* Left to right, for wide containers */
+function layoutH(prefix) {
+  const K = kit(prefix), RG = 8, GG = 14, CG = 30, MG = 46;
+  const ch = stage('checks').jobs, sec = stage('security').jobs;
+  const inner = Math.max(...ch.map(j => K.width(j)), ...sec.map(j => K.width(j)),
+    K.width('changes') + CG + Math.max(K.width('migration-check'), K.width('n1-boot')));
+  const GW = inner + 2 * GP;
+  let y = 0;
+  const col = (st, jobs) => {
+    const h = LB + jobs.length * PH + (jobs.length - 1) * RG + GP;
+    K.box(0, 0, y, GW, h, st.label);
+    jobs.forEach((j, i) => K.pill(j, GP, y + LB + i * (PH + RG)));
+    const top = y; y += h + GG; return top;
+  };
+  const chTop = col(stage('checks'), ch);
+  col(stage('security'), sec);
+  // database and boot: changes, then migration-check and n1-boot
+  const dbH = LB + 2 * PH + RG + GP;
+  K.box(0, 0, y, GW, dbH, stage('db').label);
+  const c = K.pill('changes', GP, y + LB + (PH + RG) / 2);
+  const mc = K.pill('migration-check', GP + K.width('changes') + CG, y + LB);
+  const n1 = K.pill('n1-boot', mc.x, y + LB + PH + RG);
+  const ex = c.r + CG / 2;
+  K.edge(1, `M${c.r},${c.cy} H${ex} V${mc.cy} H${mc.x - 1}`, { arrow: true });
+  K.edge(1, `M${ex},${c.cy} V${n1.cy} H${n1.x - 1}`, { arrow: true });
+  y += dbH;
+
+  const P = K.pills, busX = GW + 22;
+  const feeders = GRAPH.needs['build-scan'].map(j => P[j]);
+  feeders.forEach(p => K.edge(2, `M${p.r},${p.cy} H${busX}`));
+  const ys = feeders.map(p => p.cy);
+  K.edge(2, `M${busX},${Math.min(...ys)} V${Math.max(...ys)}`);
+  const bsY = (P['gitleaks'].cy + P['trivy-fs'].cy) / 2;
+  const bs = K.pill('build-scan', busX + 44, bsY - PH / 2);
+  K.edge(2, `M${busX},${bsY} H${bs.x - 1}`, { arrow: true });
+  const rel = K.pill('release', bs.r + MG, bs.y);
+  K.edge(3, `M${bs.r},${bsY} H${rel.x - 1}`, { arrow: true });
+  const relGateW = Math.max(...stage('release').gate.map(l => tw(l, GF)));
+  const dep = K.pill('deploy', Math.max(rel.r + MG, rel.x + relGateW + 24), bs.y);
+  K.edge(4, `M${rel.r},${bsY} H${dep.x - 1}`, { arrow: true });
+  K.gate(3, rel.x, rel.b + 20, stage('release').gate);
+  K.gate(4, dep.x, dep.b + 20, stage('deploy').gate);
+
+  // PR-only side branch, level with the Checks stage
+  const chH = LB + 4 * PH + 3 * RG + GP;
+  const prX = busX + 26, prW = Math.max(K.width('coverage-comment'), K.width('pr-title')) + 2 * GP;
+  K.box(1, prX, chTop, prW, chH, stage('pr').label, true);
+  const prt = K.pill('pr-title', prX + GP, (P.vet.cy + P.lint.cy) / 2 - PH / 2);
+  const cc = K.pill('coverage-comment', prX + GP, (P.test.cy + P['frontend-test'].cy) / 2 - PH / 2);
+  const mid = busX + 13;
+  GRAPH.needs['coverage-comment'].forEach(j => K.edge(1, `M${busX},${P[j].cy} H${mid} V${cc.cy} H${cc.x - 1}`, { dash: true, arrow: true }));
+
+  const gateW = Math.max(...stage('deploy').gate.map(l => tw(l, GF)));
+  const W = Math.ceil(Math.max(dep.r, dep.x + gateW, prX + prW)) + 2;
+  const H = Math.ceil(Math.max(y, dep.b + 40)) + 2;
+  return { svg: `<svg class="dg dg-h" viewBox="-1 -1 ${W + 2} ${H + 2}" aria-hidden="true" focusable="false" data-w="${W}">${K.defs}${K.out.join('')}</svg>`, W };
+}
+
+/* Top to bottom, for narrow containers */
+function layoutV(prefix) {
+  const K = kit(prefix), HG = 6, GG = 22, PX = 10;
+  const rowW = jobs => jobs.reduce((a, j) => a + K.width(j, PX), 0) + (jobs.length - 1) * HG;
+  const ch = stage('checks').jobs, sec = stage('security').jobs;
+  const inner = Math.max(rowW(ch), rowW(sec), rowW(['migration-check', 'n1-boot']), rowW(['pr-title', 'coverage-comment']) + 20);
+  const GW = inner + 2 * GP, busX = GW + 14;
+  const P = K.pills;
+  let y = 0;
+  const row = (jobs, ry) => { let x = GP; jobs.forEach(j => { K.pill(j, x, ry, PX); x += K.width(j, PX) + HG; }); };
+  const comb = (jobs, cy) => {
+    jobs.forEach(j => K.edge(2, `M${P[j].cx},${P[j].b} V${cy}`));
+    K.edge(2, `M${Math.min(...jobs.map(j => P[j].cx))},${cy} H${busX}`);
+  };
+
+  const groupH1 = LB + PH + GP;
+  K.box(0, 0, y, GW, groupH1, stage('checks').label); row(ch, y + LB);
+  const col1 = y + groupH1 + 12; comb(ch, col1); y = col1 + 14;
+
+  // PR-only branch hangs off test and frontend-test
+  K.box(1, 0, y, GW, groupH1, stage('pr').label, true);
+  const ccW = K.width('coverage-comment', PX);
+  const ccX = Math.min(Math.max((P.test.cx + P['frontend-test'].cx) / 2 - ccW / 2, GP + K.width('pr-title', PX) + 14), GW - GP - ccW);
+  const cc = K.pill('coverage-comment', ccX, y + LB, PX);
+  K.pill('pr-title', GP, y + LB, PX);
+  const turn = cc.y - 9;
+  GRAPH.needs['coverage-comment'].forEach(j => K.edge(1, `M${P[j].cx},${col1} V${turn} H${cc.cx} V${cc.y - 1}`, { dash: true, arrow: true }));
+  y += groupH1 + GG;
+
+  K.box(0, 0, y, GW, groupH1, stage('security').label); row(sec, y + LB);
+  const col2 = y + groupH1 + 12; comb(sec, col2); y = col2 + 14;
+
+  const dbH = LB + PH + 24 + PH + GP;
+  K.box(0, 0, y, GW, dbH, stage('db').label);
+  const c = K.pill('changes', GP, y + LB, PX);
+  row(['migration-check', 'n1-boot'], c.b + 24);
+  const mY = c.b + 12;
+  K.edge(1, `M${c.cx},${c.b} V${mY} H${P['migration-check'].cx} V${P['migration-check'].y - 1}`, { arrow: true });
+  K.edge(1, `M${c.cx},${mY} H${P['n1-boot'].cx} V${P['n1-boot'].y - 1}`, { arrow: true });
+  const col3 = y + dbH + 12; comb(['migration-check', 'n1-boot'], col3);
+
+  const turnY = col3 + 20;
+  K.edge(2, `M${busX},${col1} V${turnY}`);
+  const bsW = K.width('build-scan', PX);
+  const bs = K.pill('build-scan', GP, turnY + 22, PX);
+  K.edge(2, `M${busX},${turnY} H${bs.cx} V${bs.y - 1}`, { arrow: true });
+  const rel = K.pill('release', GP, bs.b + 30, PX);
+  K.edge(3, `M${bs.cx},${bs.b} V${rel.y - 1}`, { arrow: true });
+  const dep = K.pill('deploy', GP, rel.b + 30, PX);
+  K.edge(4, `M${rel.cx},${rel.b} V${dep.y - 1}`, { arrow: true });
+  K.gate(3, rel.r + 12, rel.cy + 4.5, stage('release').gate);
+  K.gate(4, dep.r + 12, dep.cy - 4, stage('deploy').gate);
+
+  const W = Math.ceil(busX) + 2, H = Math.ceil(dep.b + 12) + 2;
+  return { svg: `<svg class="dg dg-v" viewBox="-1 -1 ${W + 2} ${H + 2}" aria-hidden="true" focusable="false" data-w="${W}">${K.defs}${K.out.join('')}</svg>`, W };
+}
+
+/* ---------- mockup controls ---------- */
+const frame = document.getElementById('frame'), pipe = document.getElementById('pipe');
+// how far the drawing may enlarge past its natural size: left to right, top to bottom
+const MAXSCALE = [1.2, 1.35];
+
+function sizeSvgs() {
+  pipe.querySelectorAll('svg.dg').forEach(s => {
+    s.style.maxWidth = (s.dataset.w * MAXSCALE[s.classList.contains('dg-v') ? 1 : 0]) + 'px';
+  });
+}
+
+function build() {
+  document.getElementById('canvas').innerHTML = layoutH('h').svg + layoutV('v').svg;
+  sizeSvgs();
+}
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function arm() {
+  pipe.classList.remove('run', 'armed');
+  if (reduced) return;               // reduced motion: fully drawn, never armed
+  pipe.classList.add('armed');
+}
+function run() { if (reduced) return; void pipe.offsetWidth; pipe.classList.add('run'); }
+let played = false;
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting && !played) { played = true; run(); }
+}), { threshold: 0.35 });
+
+function press(attr, val) { document.querySelectorAll(`.review [${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val))); }
+document.querySelectorAll('.review [data-w]').forEach(b => b.addEventListener('click', () => {
+  frame.dataset.w = b.dataset.w; press('data-w', b.dataset.w);
+}));
+document.getElementById('replay').addEventListener('click', () => { arm(); run(); });
+document.getElementById('jump').addEventListener('click', () => pipe.scrollIntoView({ block: 'center' }));
+
+// fake player: a click shows the not-yet-recorded state, like the homepage placeholder
+const video = document.getElementById('video');
+const poke = () => { video.classList.add('err'); video.querySelector('.cap').textContent = 'The recording lands before launch. Open the text description below to read what it shows.'; };
+video.addEventListener('click', poke);
+video.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poke(); } });
+
+Promise.all([document.fonts.load(JF), document.fonts.load(SF), document.fonts.load(GF)]).then(() => {
+  build(); arm(); io.observe(pipe);
+});
+</script>
+</body>
+</html>

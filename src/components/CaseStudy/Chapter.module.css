@@ -1,0 +1,59 @@
+/*
+ * The chapter is a subgrid of the page's reading grid: it spans every track
+ * and its children sit in the reading column. The element selector lifts it
+ * above the page's own "every child in the column" rule, whichever stylesheet
+ * loads last.
+ */
+section.chapter {
+  display: grid;
+  grid-column: full;
+  grid-template-columns: subgrid;
+  margin-block-start: var(--space-4xl);
+  scroll-margin-block-start: var(--space-3xl);
+}
+
+.chapter > * {
+  grid-column: col;
+}
+
+.chapter > p {
+  margin-block: var(--space-md) 0;
+}
+
+.chapter code {
+  font-family: var(--font-mono);
+  color: var(--head);
+}
+
+.headingMask {
+  overflow: hidden;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+
+/* The ring sits on the mask so its overflow clipping never hides it. */
+.headingMask:has(> h2:focus-visible) {
+  outline: var(--ring-width) solid var(--hi);
+  outline-offset: var(--ring-offset);
+}
+
+/* A wrapped title lines up under its first word, not under the number. */
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  font-synthesis: none;
+}
+
+.number {
+  min-inline-size: var(--space-lg);
+  color: var(--muted);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: var(--leading-body);
+}
+
+.chapter > .intro {
+  margin-block-start: var(--space-lg);
+}

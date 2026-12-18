@@ -48,3 +48,44 @@
     grid-template-columns: repeat(6, 1fr);
   }
 }
+
+/*
+ * The chapters variant: a contents list under the page header. Two columns on
+ * a phone and four from 860px; every name wraps inside its cell and each cell
+ * keeps a full-size tap target. These rules come last so they override the
+ * homepage ones.
+ */
+.navChapters {
+  margin-block-start: var(--space-2xl);
+}
+
+.listChapters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: var(--space-md);
+  border-block-start: var(--border);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkChapters {
+  display: block;
+  min-block-size: var(--hit);
+  padding: var(--space-sm) 0 var(--space-xs);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.linkChapters .name {
+  display: block;
+  font-size: var(--text-small);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 860px) {
+  .listChapters {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

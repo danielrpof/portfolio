@@ -20,7 +20,12 @@ const PALETTE = [
   '--muted',
   '--hi',
 ];
-const RUNTIME_PROPERTIES = new Set(['--font-head', '--font-body', '--i']);
+const RUNTIME_PROPERTIES = new Set([
+  '--font-head',
+  '--font-body',
+  '--i',
+  '--s',
+]);
 const COMPOSITOR_ONLY = new Set(['transform', 'opacity']);
 
 function cssFiles(dir: string): string[] {
@@ -244,6 +249,49 @@ describe('compositor-only backstop (independent of Stylelint)', () => {
         '@keyframes k { from { opacity: 0; animation-timing-function: linear; } }',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('container queries', () => {
+  // The pipeline figure picks its drawing with the only container rule in the
+  // site, so the choice stays in one place and no script decides it.
+  const figureModule = path.join(
+    srcDir,
+    'components',
+    'CaseStudy',
+    'PipelineDiagram.module.css',
+  );
+
+  function containerRules(cssText: string): string[] {
+    const found: string[] = [];
+    parseCss(cssText).walkAtRules('container', (rule) => {
+      found.push(rule.params.replace(/\s+/g, ' ').trim());
+    });
+    return found;
+  }
+
+  it('has exactly one @container rule across src, in the pipeline figure', () => {
+    const found = allCssFiles.flatMap((file) =>
+      containerRules(readFileSync(file, 'utf8')).map((params) => ({
+        file: path.relative(repoRoot, file),
+        params,
+      })),
+    );
+    expect(found).toEqual([
+      {
+        file: path.relative(repoRoot, figureModule),
+        params: 'fig (min-width: 40rem)',
+      },
+    ]);
+  });
+
+  it('finds container rules however they are spaced or nested', () => {
+    expect(
+      containerRules(
+        '@media (min-width: 860px) { @container   a  (min-width: 1px) { .x { color: red; } } }',
+      ),
+    ).toEqual(['a (min-width: 1px)']);
+    expect(containerRules('.x { color: red; }')).toEqual([]);
   });
 });
 

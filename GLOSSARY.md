@@ -30,9 +30,17 @@ _Avoid_: Copy, translation, text
 Long-form writing at the length of the case study, kept per locale in its own content files rather than in the message file.
 _Avoid_: Copy, UI string, page text
 
+**Draft content**:
+Content that is written but not yet signed off by the owner in its locale. It is the real text awaiting approval, so it is not a placeholder. Launch is blocked while any remains.
+_Avoid_: Placeholder, unapproved copy, WIP
+
 **Section**:
 One numbered part of the homepage, listed in the tracklist. Its identity is the same in both locales, so switching locale keeps the visitor on it.
 _Avoid_: Track, block, panel
+
+**Chapter**:
+One numbered part of the case study, listed in the case study's tracklist. Its identity is the same in both locales. It is not a section: the now viewing bar never names a chapter.
+_Avoid_: Section, case study section, part
 
 **Hero**:
 The unnumbered opening of the homepage, before the first section. It is not a section and has no place in the tracklist.
@@ -75,7 +83,7 @@ The strip at the top of every page with the name, links to the sections, the loc
 _Avoid_: Header, navbar, menu
 
 **Tracklist**:
-The numbered list of every section in reading order, shown at the bottom of the hero like the back of an album sleeve.
+The numbered list of a page's sections or chapters in reading order, styled like the back of an album sleeve. On the homepage it sits at the bottom of the hero and lists the sections; on the case study it sits under the page header and lists the chapters.
 _Avoid_: Table of contents, section nav, menu
 
 **Now viewing bar**:
