@@ -6,3 +6,4 @@ docs/
 playwright-report/
 test-results/
 coverage/
+tests/fixtures/

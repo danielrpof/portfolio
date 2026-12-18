@@ -1,30 +1,176 @@
-.stub {
-  padding-block: var(--space-3xl);
+/*
+ * The reading grid: five tracks, with the 40rem reading column in the middle
+ * and a breakout track on each side for wide figures. A chapter spans every
+ * track and places its own children. No overflow clipping here, so a focus
+ * ring is never cut off; overflow is kept in check by wrapping instead.
+ */
+.cs {
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(var(--gutter), 1fr)
+    [wide-start] minmax(0, var(--col-bleed))
+    [col-start] min(var(--col-read), 100% - 2 * var(--gutter)) [col-end]
+    minmax(0, var(--col-bleed)) [wide-end]
+    minmax(var(--gutter), 1fr) [full-end];
+  padding-block-end: var(--space-4xl);
 }
 
-@media (min-width: 860px) {
-  .stub {
-    padding-block: var(--space-4xl);
-  }
+.cs > * {
+  grid-column: col;
 }
 
-/* The back link is inline-flex, so the column keeps it as wide as its text. */
-.content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+/* The grid would stretch the link across the column. */
+.back {
+  justify-self: start;
+  margin-block-start: var(--space-xl);
+}
+
+.glyph {
+  margin-inline-end: var(--space-sm);
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .title {
-  max-inline-size: 16ch;
-  margin-block: var(--space-lg) 0;
+  margin-block-start: var(--space-lg);
 }
 
-.body {
-  max-inline-size: var(--measure-body);
+.summary {
+  max-inline-size: 38ch;
   margin-block: var(--space-md) 0;
+  line-height: var(--leading-lede);
 }
 
-.repo {
-  margin-block: var(--space-lg) 0;
+/* Credits-style facts: a hairline, then label over value in three groups. */
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md) var(--space-xl);
+  margin-block: var(--space-xl) 0;
+  padding-block-start: var(--space-md);
+  border-block-start: var(--border);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  overflow-wrap: anywhere;
+}
+
+.stack {
+  grid-column: 1 / -1;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: var(--space-xs) 0 0;
+  color: var(--text);
+}
+
+@media (min-width: 860px) {
+  .facts {
+    grid-template-columns: 1.7fr 1fr auto;
+  }
+
+  .stack {
+    grid-column: auto;
+  }
+}
+
+/* A block between a chapter's paragraphs: one entrance item, set off from the
+   text above it. */
+.block {
+  --i: 0;
+
+  margin-block-start: var(--space-lg);
+}
+
+/* The ending: the two pills wrap onto a second row rather than overflow a
+   narrow screen. */
+.ending {
+  --i: 0;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-block-start: var(--space-xl);
+}
+
+/* The hero's pills. Both carry a 1px border so their heights match. The
+   two-class selectors lift them above the link style, whichever stylesheet
+   loads last. */
+.ending .pill {
+  justify-content: center;
+  min-block-size: var(--hit);
+  padding-inline: var(--space-lg);
+  border: 1px solid;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ending .primary {
+  border-color: var(--hi);
+  background: var(--hi);
+  color: var(--bg);
+}
+
+/* The arrow is decorative and hidden from assistive technology. */
+.ending .primary [aria-hidden='true'],
+.ending .primary:hover [aria-hidden='true'] {
+  color: var(--bg);
+}
+
+.ending .secondary {
+  border-color: var(--muted);
+  background: transparent;
+  color: var(--text);
+}
+
+/* The global a:active colour would turn the pill text pale on yellow. */
+.ending .primary:active {
+  color: var(--bg);
+}
+
+.ending .secondary:active {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .ending .primary:hover {
+    color: var(--bg);
+    opacity: 0.88;
+    transition: opacity var(--dur-fast);
+  }
+
+  .ending .primary:active {
+    opacity: 1;
+  }
+
+  .ending .secondary:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+}
+
+/* The pressed nudge. */
+@media (prefers-reduced-motion: no-preference) {
+  .ending .pill:active {
+    transform: translateY(1px);
+  }
+}
+
+/* The visible text of a proof link: the file's path, in mono, wrapping at any
+   character so a long path stays inside a phone's column. */
+.path {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  overflow-wrap: anywhere;
 }

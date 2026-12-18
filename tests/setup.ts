@@ -6,6 +6,7 @@ import { afterEach } from 'vitest';
 type StubEntry = {
   target: Element;
   isIntersecting: boolean;
+  intersectionRatio?: number;
   boundingClientRect?: Partial<DOMRectReadOnly>;
   rootBounds?: Partial<DOMRectReadOnly> | null;
 };

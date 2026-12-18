@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import pages from '../pages.json';
+import { pinnedLinkCount } from '../src/lib/case-study-chapters.ts';
 import { classifyHref, type HrefClass } from '../src/lib/proof-links.ts';
 
 type Counts = Record<HrefClass, number>;
@@ -12,12 +13,15 @@ type Counts = Record<HrefClass, number>;
 //   pinned    14 skill links + 2 How I work links (CI quality gates, design records)
 //   pull      1: How I work point i
 //   repo-root 2: the drop-tracker section and the go-automation-runner card
-// Case study stubs:
-//   repo-root 1: the repository link; nothing else points into the three repos
+// Case study pages:
+//   pinned    as many as the chapter skeleton declares: its proof targets and
+//             the placed blocks that link one
+//   repo-root 2: the repository link in the facts row and the one in the ending
+//   pull      0: no pull request is linked
 // The profile links in the hero and the footer are 'outside': they name no repo.
 const expected = {
   home: { pinned: 16, pull: 1, 'repo-root': 2 },
-  stub: { pinned: 0, pull: 0, 'repo-root': 1 },
+  caseStudy: { pinned: pinnedLinkCount(), pull: 0, 'repo-root': 2 },
 } as const;
 
 const isHome = (url: string) => /^\/(en|es)$/.test(url);
@@ -49,7 +53,7 @@ for (const url of pages) {
 
     expect(violations, 'links that are not pinned').toEqual([]);
 
-    const want = isHome(url) ? expected.home : expected.stub;
+    const want = isHome(url) ? expected.home : expected.caseStudy;
     expect({
       pinned: counts.pinned,
       pull: counts.pull,

@@ -19,3 +19,27 @@ export function launchProblems({
   problems.push(...blockers);
   return problems;
 }
+
+// The case study copy is Draft content until the owner signs it off, once per
+// language. Each locale that is still a draft is one launch blocker, so a
+// launched build cannot publish unreviewed text.
+export function draftContentBlockers({
+  en,
+  es,
+}: {
+  en: boolean;
+  es: boolean;
+}): string[] {
+  const blockers: string[] = [];
+  if (!en) {
+    blockers.push(
+      'The English case study is Draft content until its copy is signed off.',
+    );
+  }
+  if (!es) {
+    blockers.push(
+      'The Spanish case study is Draft content until its copy is signed off.',
+    );
+  }
+  return blockers;
+}

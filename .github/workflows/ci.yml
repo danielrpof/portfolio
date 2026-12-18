@@ -161,7 +161,7 @@ jobs:
 
   # Always runs, so the aggregate below never waits on a skipped job. The
   # network check itself runs on every push to main, and on a pull request only
-  # when the proof module or the script changed (the checked-out pull request is
+  # when the proof data or the script changed (the checked-out pull request is
   # a merge commit, so its first parent is the base and the diff covers the
   # whole pull request). A weekly run in proof-links.yml catches a pin or a
   # target that goes away without any change here.
@@ -174,20 +174,25 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Did the proof module change?
+      - name: Did the proof data change?
         id: changed
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [ "$EVENT_NAME" = "push" ] || ! git diff --quiet HEAD^1 HEAD -- src/lib/proof-links.ts scripts/check-proof-links.mts; then
+          if [ "$EVENT_NAME" = "push" ] || ! git diff --quiet HEAD^1 HEAD -- src/lib/proof-links.ts src/lib/pipeline-graph.ts src/lib/excerpts.ts src/lib/case-study-chapters.ts scripts/check-proof-links.mts package.json pnpm-lock.yaml; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.changed.outputs.run == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.changed.outputs.run == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.changed.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
       - name: Check proof targets exist at their pinned commits
         if: steps.changed.outputs.run == 'true'
         env:

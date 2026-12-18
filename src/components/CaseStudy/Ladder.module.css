@@ -1,0 +1,60 @@
+/* A ladder: a hairline, a title, then rows of a label beside its text. One
+   column on a phone; from 860px the label column takes --ladder-label. */
+.ladder {
+  margin-block-start: var(--space-lg);
+  padding-block-start: var(--space-lg);
+  border-block-start: var(--border);
+}
+
+.title {
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--head);
+}
+
+.record {
+  margin-block: var(--space-xs) 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin-block: var(--space-md) 0;
+}
+
+.rows dt {
+  padding-block-start: var(--space-sm);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+.rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin-block-start: var(--space-md);
+}
+
+@media (min-width: 860px) {
+  .rows {
+    grid-template-columns: var(--ladder-label) 1fr;
+    gap: var(--space-sm) var(--space-lg);
+  }
+
+  .rows dt {
+    padding-block-start: 0.2em;
+  }
+}

@@ -186,6 +186,17 @@ describe('section content structure', () => {
     }
   });
 
+  it('keeps the case study content data out of the layout client bundle', () => {
+    const source = readFileSync(
+      join(root, 'components', 'EntranceEffects', 'EntranceEffects.tsx'),
+      'utf8',
+    );
+    expect(source).toMatch(/^'use client'/);
+    expect(source).not.toMatch(
+      /case-study-chapters|excerpts|case-study-content/,
+    );
+  });
+
   it('lets no client component import a section content component', () => {
     const files = sourceFiles(root);
     const clients = files.filter((file) =>

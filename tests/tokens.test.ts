@@ -88,6 +88,20 @@ describe('layering and motion tokens', () => {
     expect(slowest).toBeLessThanOrEqual(600);
   });
 
+  it('plays the pipeline run-through in 530ms, at most 600ms', () => {
+    // Five steps start 90ms apart; the last one settles in 170ms. The `--dur-`
+    // walk above does not see these tokens, so they are asserted here.
+    expect(ms('--pipe-run-step')).toBe(90);
+    expect(ms('--pipe-run-dur')).toBe(170);
+    const total = 4 * ms('--pipe-run-step') + ms('--pipe-run-dur');
+    expect(total).toBe(530);
+    expect(total).toBeLessThanOrEqual(600);
+  });
+
+  it('dims an unlit pipeline step to 22% opacity', () => {
+    expect(single('--pipe-dim')).toBe('0.22');
+  });
+
   it('keeps the spring easing verbatim as a linear() function', () => {
     expect(single('--ease-spring').startsWith('linear(')).toBe(true);
   });

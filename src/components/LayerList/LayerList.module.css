@@ -1,0 +1,71 @@
+/* The layer list. Each row is a filled bar; the stems and arrowheads between
+   rows are drawn outside the row boxes, so nothing here may clip. */
+.layers {
+  display: grid;
+  row-gap: var(--space-md);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.layers li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+  min-block-size: var(--hit);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+}
+
+.role {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+.credit {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Stem and arrowhead between a row and the one above it. They carry no text,
+   so assistive technology sees only the list. */
+.layers li:not(:first-child, .deploy)::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-md));
+  inset-inline-start: var(--space-lg);
+  inline-size: 1px;
+  block-size: calc(var(--space-md) - var(--space-xs));
+  background: var(--muted);
+}
+
+.layers li:not(:first-child, .deploy)::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-xs));
+  inset-inline-start: calc(var(--space-lg) - var(--space-xs));
+  inline-size: 0;
+  block-size: 0;
+  border-inline: var(--space-xs) solid transparent;
+  border-block-start: var(--space-xs) solid var(--muted);
+}
+
+/* How it ships is not a layer of the running product: dashed, no fill, no
+   stem, and set a little apart. */
+.layers li.deploy {
+  margin-block-start: var(--space-sm);
+  padding: calc(var(--space-sm) - 1px) calc(var(--space-md) - 1px);
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+
+.deploy .credit {
+  font-weight: 400;
+}

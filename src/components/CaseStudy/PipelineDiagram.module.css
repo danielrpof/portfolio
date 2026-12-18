@@ -1,0 +1,222 @@
+/*
+ * The pipeline figure spans every track of the chapter's reading grid as a
+ * subgrid, with each child in the reading column. The element selector lifts
+ * it above the chapter's own "every child in the column" rule, whichever
+ * stylesheet loads last.
+ */
+figure.figure {
+  display: grid;
+  grid-column: full;
+  grid-template-columns: subgrid;
+  margin: 0;
+}
+
+.figure > * {
+  grid-column: col;
+}
+
+.intro {
+  margin-block: var(--space-lg) 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+/* The stage list is the text equivalent of the pipeline: two columns on a
+   phone, three from 860px. */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md) var(--space-lg);
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  overflow-wrap: anywhere;
+}
+
+.stage {
+  padding-block-start: var(--space-sm);
+  border-block-start: var(--border);
+}
+
+.name {
+  display: block;
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  color: var(--head);
+}
+
+.jobs {
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.when {
+  margin: var(--space-xs) 0 0;
+  color: var(--muted);
+}
+
+.proof {
+  margin-block-start: var(--space-md);
+}
+
+@media (min-width: 860px) {
+  .stages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/*
+ * The drawing sits above the lead-in and spans the full track on a phone
+ * (with a small margin) and the wide track from 860px. Both drawings are in the
+ * HTML; the container query below shows the left-to-right one when this canvas
+ * is at least 40rem wide and the top-to-bottom one below that, so no script
+ * decides and nothing shifts. It is the only container rule in the site.
+ */
+.figure > .canvas {
+  grid-column: full;
+  margin-block-start: var(--space-xl);
+  margin-inline: var(--space-xs);
+  container: fig / inline-size;
+}
+
+@media (min-width: 860px) {
+  .figure > .canvas {
+    grid-column: wide;
+    margin-inline: 0;
+  }
+}
+
+.across,
+.down {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+  overflow: visible;
+  letter-spacing: 0;
+}
+
+.across {
+  display: none;
+}
+
+@container fig (min-width: 40rem) {
+  .across {
+    display: block;
+  }
+
+  .down {
+    display: none;
+  }
+}
+
+.group,
+.groupPr {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.groupPr {
+  stroke: var(--muted);
+  stroke-dasharray: 5 4;
+  stroke-opacity: 0.7;
+}
+
+.stageLabel {
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-synthesis: none;
+  fill: var(--head);
+}
+
+.prLabel,
+.gate,
+.pillLabel,
+.pillLabelEnd {
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.prLabel,
+.gate {
+  fill: var(--muted);
+}
+
+.pill {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+
+.pillEnd {
+  fill: var(--hi);
+  stroke: var(--hi);
+}
+
+.pillLabel {
+  fill: var(--text);
+}
+
+.pillLabelEnd {
+  fill: var(--bg);
+  font-weight: 600;
+}
+
+.edge,
+.edgeDashed {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.edgeDashed {
+  stroke-dasharray: 4 4;
+}
+
+.arrowhead {
+  fill: var(--muted);
+}
+
+/*
+ * The run-through: each drawn step starts dimmed and lowered, then lights up
+ * once, in the order the jobs run, when the canvas comes into view. The dim
+ * state exists only while the motion gate is on and the run has not started,
+ * so with reduced motion, without script or after the failsafe the drawing is
+ * complete from the first byte. Only opacity and transform change, and the
+ * stage list below is outside the animated groups.
+ */
+.figure [data-s] {
+  transform-box: fill-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .figure [data-s] {
+    transition:
+      opacity var(--pipe-run-dur) var(--ease-out)
+        calc(var(--s) * var(--pipe-run-step)),
+      transform var(--pipe-run-dur) var(--ease-out)
+        calc(var(--s) * var(--pipe-run-step));
+  }
+
+  html[data-motion] .figure:not([data-run]) [data-s] {
+    opacity: var(--pipe-dim);
+    transform: translateY(var(--space-xs));
+  }
+}
+
+/* A printout is never left dimmed: the figure prints fully drawn even if it
+   was not scrolled into view first. */
+@media print {
+  html[data-motion] .figure:not([data-run]) [data-s] {
+    opacity: 1;
+    transform: none;
+  }
+}

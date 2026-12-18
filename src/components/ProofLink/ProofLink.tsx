@@ -11,18 +11,26 @@ const startsWithPunctuation = /^[,;:.!?]/;
 // set apart by a space. The hint is hidden by size, not by position: a hidden
 // box taken out of the flow makes browsers put a space before it in the name.
 // The arrow comes last and is hidden from assistive technology, so it stays on
-// the last line when the label wraps and never lands inside the name.
+// the last line when the label wraps and never lands inside the name. A caller
+// may add one class for what is particular to its place.
 export function ProofLink({
   href,
   children,
   hint,
+  className,
 }: {
   href: string;
   children: ReactNode;
   hint: string;
+  className?: string;
 }) {
   return (
-    <a className={styles.link} href={href} target="_blank" rel="noopener">
+    <a
+      className={className ? `${styles.link} ${className}` : styles.link}
+      href={href}
+      target="_blank"
+      rel="noopener"
+    >
       <span>
         {children}
         <span className={styles.hint}>

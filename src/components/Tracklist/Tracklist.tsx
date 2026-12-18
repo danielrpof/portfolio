@@ -1,21 +1,35 @@
-import { getTranslations } from 'next-intl/server';
-import { sections } from '@/lib/sections';
+import type { ReactNode } from 'react';
 import styles from './Tracklist.module.css';
 
-// Numbered links to the sections, in registry order. The number is part of the
-// link text, so the accessible name contains the visible label.
-export async function Tracklist() {
-  const t = await getTranslations('Tracklist');
-  const s = await getTranslations('Sections');
+// Numbered anchor links, in the given order. The number is part of the link
+// text, so the accessible name contains the visible label. The `chapters`
+// variant is the table of contents of a long page: a wrapping grid that sits
+// under the page header instead of at the foot of a section.
+export function Tracklist({
+  label,
+  items,
+  variant,
+}: {
+  label: string;
+  items: readonly { id: string; label: ReactNode }[];
+  variant?: 'chapters';
+}) {
+  const chapters = variant === 'chapters';
 
   return (
-    <nav aria-label={t('label')} className={styles.nav}>
-      <ol className={styles.list}>
-        {sections.map(({ id, key }, i) => (
+    <nav
+      aria-label={label}
+      className={chapters ? styles.navChapters : styles.nav}
+    >
+      <ol className={chapters ? styles.listChapters : styles.list}>
+        {items.map(({ id, label: name }, i) => (
           <li key={id}>
-            <a href={`#${id}`} className={styles.link}>
+            <a
+              href={`#${id}`}
+              className={chapters ? styles.linkChapters : styles.link}
+            >
               <span className={styles.number}>{i + 1}</span>
-              <span className={styles.name}>{s(`${key}.title`)}</span>
+              <span className={styles.name}>{name}</span>
             </a>
           </li>
         ))}

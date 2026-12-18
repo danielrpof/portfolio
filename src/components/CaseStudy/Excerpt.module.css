@@ -1,0 +1,71 @@
+/* Source lines quoted from a file at the pin: a label, a tinted block with a
+   left rule and real line numbers, then the proof link. Quoted code is shown
+   as written, so ligatures are off (no != drawn as one sign). */
+.excerpt {
+  --i: 0;
+
+  margin: var(--space-lg) 0 0;
+}
+
+.label {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.code {
+  /* Set per excerpt by the component; these are the fallbacks. */
+  --line-start: 0;
+  --digits: 3;
+  --gutter: calc(var(--space-sm) + var(--digits) * 1ch + var(--space-md));
+
+  margin: var(--space-sm) 0 0;
+  padding: var(--space-md) var(--space-md) var(--space-md) 0;
+  border-inline-start: 2px solid var(--line);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--leading-body);
+  font-variant-ligatures: none;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  counter-reset: line var(--line-start);
+}
+
+/* Each line hangs: the number sits in the gutter and a wrapped line starts
+   under the code, not under the number. */
+.line {
+  display: block;
+  padding-inline-start: var(--gutter);
+  text-indent: calc(-1 * var(--gutter));
+}
+
+.line::before {
+  counter-increment: line;
+  content: counter(line) / '';
+  display: inline-block;
+  inline-size: calc(var(--digits) * 1ch);
+  margin-inline: var(--space-sm) var(--space-md);
+  text-align: end;
+  text-indent: 0;
+  color: var(--muted);
+}
+
+/* The emphasised line is marked by a tint and a bar as well as its colour. */
+.line[data-emphasis] {
+  background: color-mix(in srgb, var(--hi) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--hi);
+  color: var(--head);
+}
+
+.line[data-emphasis]::before {
+  color: var(--hi);
+}
+
+.proof {
+  margin-block-start: var(--space-md);
+}

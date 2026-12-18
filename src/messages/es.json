@@ -199,9 +199,75 @@
   },
   "CaseStudy": {
     "back": "Volver al inicio",
-    "title": "Caso de estudio de drop-tracker",
-    "body": "El análisis completo está en camino: el problema, la arquitectura, el pipeline de CI y lo que falló por el camino. Mientras tanto, el código, los registros de diseño y el pipeline están en el repositorio.",
+    "title": "Drop-tracker",
     "repo": "Ver el repositorio",
-    "metaTitle": "Caso de estudio de drop-tracker · Daniel Restrepo"
+    "contact": "Envíame un mensaje",
+    "metaTitle": "Caso de estudio de drop-tracker · Daniel Restrepo",
+    "chaptersLabel": "Capítulos",
+    "layersLabel": "Cómo está construido drop-tracker, de la interfaz a las notificaciones",
+    "layers": {
+      "interface": "Interfaz",
+      "api": "API y <foreign>scheduler</foreign>",
+      "data": "Datos y <foreign>outbox</foreign>",
+      "notifications": "Notificaciones",
+      "shippedWith": "Desplegado con"
+    },
+    "record": "Registro de diseño {number}",
+    "ladder": {
+      "problem": "Problema",
+      "choice": "Decisión",
+      "tradeOff": "Contrapartida",
+      "symptom": "Síntoma",
+      "cause": "Causa",
+      "fix": "Corrección",
+      "guarded": "Protección actual",
+      "found": "Cómo se encontró"
+    },
+    "roles": {
+      "designRecord": ", el registro de diseño",
+      "fix": ", la corrección",
+      "regressionTest": ", su prueba de regresión",
+      "workflow": ", el flujo de trabajo"
+    },
+    "excerpt": "Fragmento de <code>{file}</code>, líneas {from} a {to}",
+    "pipeline": {
+      "intro": "Las tres primeras etapas se ejecutan en paralelo. Compilación y escaneo espera a las tres.",
+      "stages": {
+        "checks": "Verificaciones",
+        "security": "Seguridad",
+        "db": "Base de datos y arranque",
+        "build": "Compilación y escaneo",
+        "release": "Publicación",
+        "deploy": "Despliegue",
+        "pr": "Solo en pull requests"
+      },
+      "when": {
+        "build": "Después de todos los <foreign>jobs</foreign> anteriores, salvo <job>changes</job>",
+        "release": "Solo con <foreign>push</foreign> a main",
+        "deploy": "Con <foreign>push</foreign> a main, y solo si se crea un <foreign>release</foreign>"
+      },
+      "after": "después de",
+      "prDrawing": "Solo en PR",
+      "gates": {
+        "release": "solo al actualizar\nmain",
+        "deploy": "al actualizar main, solo\nsi se crea una versión"
+      }
+    },
+    "facts": {
+      "stack": "Tecnologías",
+      "code": "Código",
+      "reading": "Tiempo de lectura",
+      "minutes": "{minutes, plural, one {# minuto} other {# minutos}}"
+    },
+    "chapters": {
+      "problem": "Problema",
+      "demo": "Demo",
+      "architecture": "Arquitectura",
+      "ciPipeline": "<en>Pipeline</en> de CI",
+      "infrastructure": "Infraestructura",
+      "keyDecisions": "Decisiones clave",
+      "bugs": "Errores encontrados y corregidos",
+      "whatsNext": "Lo que sigue"
+    }
   }
 }

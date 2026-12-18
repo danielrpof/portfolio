@@ -1,0 +1,65 @@
+/* The text description under the video. It opens at once, with no height
+   animation, and grows the page only when the visitor asks it to. */
+.description {
+  margin-block-start: var(--space-sm);
+}
+
+.description summary {
+  display: flex;
+  align-items: center;
+  column-gap: var(--space-xs);
+  min-block-size: var(--hit);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* A turned square drawn with two borders: it points right when closed and
+   down when open. It carries no text, so assistive technology never sees it. */
+.description summary::before {
+  content: '';
+  flex: none;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  border-inline-end: 2px solid var(--muted);
+  border-block-end: 2px solid var(--muted);
+  transform: rotate(-45deg);
+}
+
+.description[open] summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .description summary::before {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+}
+
+@media (hover: hover) {
+  .description summary:hover {
+    color: var(--hi);
+  }
+
+  .description summary:hover::before {
+    border-color: var(--hi);
+  }
+}
+
+.description summary:active {
+  color: var(--head);
+}
+
+.description p {
+  max-inline-size: var(--measure-body);
+  margin: 0;
+  padding-block: var(--space-sm) var(--space-md);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--text);
+}

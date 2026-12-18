@@ -35,6 +35,9 @@
   --action-inline: 12rem;
   --nowbar-h: 3.5rem;
   --nowbar-gap: 0.5rem;
+  --col-read: 40rem;
+  --col-bleed: 10rem;
+  --ladder-label: 8.5rem;
   --measure-body: 62ch;
   --measure-intro: 58ch;
   --card-min: 22rem;
@@ -123,6 +126,12 @@
   --entrance-item-delay: 200ms;
   --entrance-item-step: 60ms;
   --entrance-item-dur: 200ms;
+
+  /* Motion: CI pipeline run-through (plays once when the diagram is in view;
+     the five steps end at 530ms, a lit step settles in 170ms) */
+  --pipe-run-step: 90ms;
+  --pipe-run-dur: 170ms;
+  --pipe-dim: 0.22;
 
   /* Motion: hero needle-drop timings (plays once per tab, about 1.5s, the
      two dot pulses end at 2.3s) */

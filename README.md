@@ -69,3 +69,32 @@ CANARY_BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.ca
 ```
 
 A localhost address starts the production build with the test sender. The workflow never sets `CANARY_BASE_URL`: the address comes from the site config, so a domain change moves the canary too.
+
+## Browser tests on Linux
+
+CI runs the end-to-end suites in Linux Chromium, where text renders about 5% wider than on Windows. A check about text fit or line count can pass locally and still fail in CI. To run a spec in the Linux browser, use the Playwright image: the repo code and the site server run on your machine, and only the browser runs in the container. The image and `@playwright/test` must be the same version (1.65.2 here).
+
+1. Start the browser server. It listens on the loopback interface only.
+
+```sh
+docker run -d --rm --name pw-linux --init --add-host=host.docker.internal:host-gateway -p 127.0.0.1:3999:3000 mcr.microsoft.com/playwright:v1.65.2-noble /bin/sh -c "npx -y playwright@1.65.2 run-server --port 3000 --host 0.0.0.0"
+```
+
+In Git Bash on Windows, run `export MSYS_NO_PATHCONV=1` first. Without it, Git Bash rewrites `/bin/sh` into a Windows path and the container exits at once.
+
+2. Build, then run a spec with both variables set.
+
+```sh
+pnpm build
+PW_WS_ENDPOINT=ws://127.0.0.1:3999/ PW_BASE_URL=http://host.docker.internal:3000 pnpm exec playwright test e2e/story.spec.ts
+```
+
+3. Stop the browser server.
+
+```sh
+docker stop pw-linux
+```
+
+Without the two variables, Playwright uses its own browser as before.
+
+The text widths of the CI pipeline drawing on the case study page come from a table measured in this same browser (`src/lib/pipeline-widths.ts`), so they are measured, not estimated. After changing a job, a stage label or a gate caption, measure again: run `pnpm fonts`, start the browser server from step 1 (map its port to 3999 as there), then run `PW_WS_ENDPOINT=ws://127.0.0.1:3999/ node scripts/measure-pipeline-text.mts`, format the result with `pnpm exec prettier --write src/lib/pipeline-widths.ts` and stop the server as in step 3. The layout throws on a label the table lacks, so a change without measuring fails the tests and the build.

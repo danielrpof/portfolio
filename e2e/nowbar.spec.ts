@@ -433,20 +433,27 @@ test.describe('motion allowed', () => {
     page,
   }) => {
     await page.goto('/en');
+    // Listen for the transitions before anything starts them. The opacity one
+    // is short, so sampling the running animations afterwards can miss it
+    // under load.
+    await expect(page.locator('html')).toHaveAttribute('data-motion-ready', '');
+    await bar(page).evaluate((el) => {
+      const started: string[] = [];
+      (window as unknown as { __barStarted: string[] }).__barStarted = started;
+      el.addEventListener('transitionrun', (event) =>
+        started.push((event as TransitionEvent).propertyName),
+      );
+    });
     await putOnLine(page, sections[0].id);
-    await settle(page);
-
-    const running = await bar(page).evaluate((el) =>
-      el
-        .getAnimations()
-        .map((a) => (a as CSSTransition).transitionProperty)
-        .sort(),
-    );
-    expect(running).toEqual(['opacity', 'transform']);
+    await expect(button(page, 'en')).toBeVisible();
 
     await bar(page).evaluate((el) =>
       Promise.all(el.getAnimations().map((a) => a.finished)),
     );
+    const started = await page.evaluate(() =>
+      (window as unknown as { __barStarted: string[] }).__barStarted.sort(),
+    );
+    expect(started).toEqual(['opacity', 'transform']);
     await expect(bar(page)).toHaveCSS('transform', IDENTITY);
     await expect(bar(page)).toHaveCSS('opacity', '1');
   });

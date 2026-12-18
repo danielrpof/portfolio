@@ -687,6 +687,12 @@ test.describe('interaction during the needle drop', () => {
       });
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(`/${locale}`);
+      // Focus only once the page has hydrated: a focus() before that can land
+      // without a focusin being reported, which drops the first stop.
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-motion-ready',
+        '',
+      );
 
       await page
         .getByRole('link', {
@@ -694,6 +700,13 @@ test.describe('interaction during the needle drop', () => {
           exact: true,
         })
         .focus();
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => (window as unknown as { __stops: unknown[] }).__stops.length,
+          ),
+        )
+        .toBe(1);
       for (let i = 0; i < 11; i += 1) await page.keyboard.press('Tab');
 
       const stops = await page.evaluate(

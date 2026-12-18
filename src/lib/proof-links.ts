@@ -73,6 +73,56 @@ export const proofTargets = {
     path: '.github/workflows/full-pipeline.yml',
   },
   designRecords: { repo: 'drop-tracker', kind: 'tree', path: 'docs/adr' },
+  adr0001: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'docs/adr/0001-in-process-ring-buffer-for-poll-run-history.md',
+  },
+  adr0002: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'docs/adr/0002-one-outbox-one-sender-lock.md',
+  },
+  adr0003: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'docs/adr/0003-digest-ack-splits-event-ack-from-completion.md',
+  },
+  adr0004: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'docs/adr/0004-per-artist-tag-cap-trigger.md',
+  },
+  composeFile: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'docker-compose.yml',
+  },
+  serverMainTest: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'cmd/server/main_test.go',
+  },
+  migrateGo: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'internal/db/migrate.go',
+  },
+  redactTest: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'internal/db/redact_test.go',
+  },
+  notifierGo: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'internal/notifier/notifier.go',
+  },
+  notifierTimeoutTest: {
+    repo: 'drop-tracker',
+    kind: 'blob',
+    path: 'internal/notifier/timeout_test.go',
+  },
 } as const satisfies Record<string, ProofTarget>;
 
 export type ProofTargetId = keyof typeof proofTargets;

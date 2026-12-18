@@ -7,7 +7,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:3000',
+    // Set both PW_WS_ENDPOINT and PW_BASE_URL to drive a browser in the Linux
+    // Playwright image, where text renders about 5% wider than on Windows, as
+    // it does in CI. The web server still runs on this machine.
+    baseURL: process.env.PW_BASE_URL ?? 'http://localhost:3000',
+    connectOptions: process.env.PW_WS_ENDPOINT
+      ? { wsEndpoint: process.env.PW_WS_ENDPOINT }
+      : undefined,
     trace: 'on-first-retry',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

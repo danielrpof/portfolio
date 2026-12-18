@@ -199,9 +199,75 @@
   },
   "CaseStudy": {
     "back": "Back to home",
-    "title": "Drop-tracker case study",
-    "body": "The full write-up is on its way: the problem, the architecture, the CI pipeline and what broke along the way. Until then, the code, the design records and the pipeline are in the repository.",
+    "title": "Drop-tracker",
     "repo": "View the repository",
-    "metaTitle": "Drop-tracker case study · Daniel Restrepo"
+    "contact": "Send me a message",
+    "metaTitle": "Drop-tracker case study · Daniel Restrepo",
+    "chaptersLabel": "Chapters",
+    "layersLabel": "How drop-tracker is built, from the interface to the notifications",
+    "layers": {
+      "interface": "Interface",
+      "api": "API and <foreign>scheduler</foreign>",
+      "data": "Data and <foreign>outbox</foreign>",
+      "notifications": "Notifications",
+      "shippedWith": "Shipped with"
+    },
+    "record": "Design record {number}",
+    "ladder": {
+      "problem": "Problem",
+      "choice": "Choice",
+      "tradeOff": "Trade-off",
+      "symptom": "Symptom",
+      "cause": "Cause",
+      "fix": "Fix",
+      "guarded": "Guarded now",
+      "found": "How it was found"
+    },
+    "roles": {
+      "designRecord": ", the design record",
+      "fix": ", the fix",
+      "regressionTest": ", its regression test",
+      "workflow": ", the workflow"
+    },
+    "excerpt": "Excerpt from <code>{file}</code>, lines {from} to {to}",
+    "pipeline": {
+      "intro": "The first three stages run side by side. Build & scan waits for all of them.",
+      "stages": {
+        "checks": "Checks",
+        "security": "Security",
+        "db": "Database and boot",
+        "build": "Build & scan",
+        "release": "Release",
+        "deploy": "Deploy",
+        "pr": "Pull requests only"
+      },
+      "when": {
+        "build": "After every <foreign>job</foreign> above except <job>changes</job>",
+        "release": "<foreign>Push</foreign> to main only",
+        "deploy": "<foreign>Push</foreign> to main, only when a <foreign>release</foreign> is cut"
+      },
+      "after": "after",
+      "prDrawing": "PR only",
+      "gates": {
+        "release": "push to main only",
+        "deploy": "push to main, only\nwhen a release is cut"
+      }
+    },
+    "facts": {
+      "stack": "Built with",
+      "code": "Code",
+      "reading": "Reading time",
+      "minutes": "{minutes, plural, one {# minute} other {# minutes}}"
+    },
+    "chapters": {
+      "problem": "Problem",
+      "demo": "Demo",
+      "architecture": "Architecture",
+      "ciPipeline": "CI <en>pipeline</en>",
+      "infrastructure": "Infrastructure",
+      "keyDecisions": "Key decisions",
+      "bugs": "Bugs found and fixed",
+      "whatsNext": "What's next"
+    }
   }
 }

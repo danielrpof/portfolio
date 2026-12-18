@@ -24,12 +24,14 @@ const BASE = `https://github.com/${OWNER}/drop-tracker`;
 const PRODUCT_ROOTS: Record<ProofRepo, readonly string[]> = {
   'drop-tracker': [
     'web',
+    'cmd',
     'internal',
     'queries',
     'infra',
     'docs',
     '.github',
     'Dockerfile',
+    'docker-compose.yml',
   ],
   portfolio: ['src'],
   'go-automation-runner': [],
