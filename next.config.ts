@@ -4,6 +4,11 @@ import { siteConfig } from './src/lib/site-config.ts';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Wrong addresses get their own 404 page. The root layout sits in the dynamic
+  // locale segment, which is the case this file convention exists for.
+  experimental: {
+    globalNotFound: true,
+  },
   // Headers are checked before public/ files; the launch switch turns this off.
   async headers() {
     if (siteConfig.launched) return [];

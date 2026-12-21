@@ -10,6 +10,12 @@ export type SiteConfig = {
     github: string;
     linkedin: string;
   };
+  // The public city and ISO 3166-1 alpha-2 country code that structured data
+  // gives as the address. Never a street address.
+  location: {
+    locality: string;
+    country: string;
+  };
   // Placeholder CV files until launch; filenames stay stable so only the files change.
   cv: {
     en: string;
@@ -23,6 +29,10 @@ export type SiteConfig = {
   // from the address in code, so changing the sender re-blocks launch until a
   // delivery from the new sender is confirmed.
   contactSenderVerified: string | null;
+  // The canonical content hash of each language's message file at the owner's
+  // sign-off, or null before it. Any later change to a key or its text withdraws
+  // the sign-off and blocks launch again; reformatting does not.
+  uiStringsSignedOff: { en: string | null; es: string | null };
 };
 
 export const siteConfig = {
@@ -33,10 +43,15 @@ export const siteConfig = {
     github: 'https://github.com/danielrpof',
     linkedin: 'https://www.linkedin.com/in/daniel-restrepo-f',
   },
+  location: {
+    locality: 'Medellín',
+    country: 'CO',
+  },
   cv: {
     en: '/cv/daniel-restrepo-cv-en.pdf',
     es: '/cv/daniel-restrepo-cv-es.pdf',
   },
   placeholderCv: true,
   contactSenderVerified: 'onboarding@resend.dev',
+  uiStringsSignedOff: { en: null, es: null },
 } as const satisfies SiteConfig;

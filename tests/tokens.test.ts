@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PALETTE } from '../src/lib/palette';
 import { THEME_COLOR } from '../src/lib/theme-color';
 import { parseCss } from './css-parse';
 
@@ -52,6 +53,25 @@ describe('palette tokens', () => {
 
   it('gives the browser UI the --bg colour', () => {
     expect(THEME_COLOR.toLowerCase()).toBe(single('--bg').toLowerCase());
+  });
+
+  it.each(Object.entries(PALETTE))(
+    'keeps PALETTE.%s equal to its token',
+    (key, hex) => {
+      expect(hex.toLowerCase()).toBe(single('--' + key).toLowerCase());
+    },
+  );
+
+  it('covers every palette token in PALETTE', () => {
+    expect(Object.keys(PALETTE).sort()).toEqual(
+      Object.keys(palette)
+        .map((prop) => prop.slice(2))
+        .sort(),
+    );
+  });
+
+  it('derives the browser UI colour from PALETTE.bg', () => {
+    expect(THEME_COLOR).toBe(PALETTE.bg);
   });
 
   it('is dark only, with no theme toggle', () => {

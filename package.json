@@ -21,6 +21,7 @@
     "lhci": "lhci autorun"
   },
   "dependencies": {
+    "@vercel/analytics": "2.0.1",
     "next": "16.5.0",
     "next-intl": "4.16.3",
     "react": "19.3.1",

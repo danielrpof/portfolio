@@ -18,6 +18,8 @@ AGENTS.md
 /coverage/
 /playwright-report/
 /test-results/
+# Hand-run comparison images and measurements for the link preview image.
+/.preview-compare/
 /.lighthouseci/
 /.vercel/
 # Licensed font files are fetched at build time and must never be committed.

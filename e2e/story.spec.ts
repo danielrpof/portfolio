@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '../src/messages/en.json';
 import es from '../src/messages/es.json';
 import { deluxeNotification } from '../src/lib/deluxe-notification';
+import { demoMedia } from '../src/lib/demo-media';
 import { classifyHref } from '../src/lib/proof-links.ts';
 import { sections } from '../src/lib/sections';
 import pages from '../pages.json';
@@ -251,7 +252,9 @@ for (const locale of locales) {
       const tags = html.match(/<video\b[^>]*>/g) ?? [];
       expect(tags).toHaveLength(1);
       expect(tags[0]).not.toMatch(/\bposter=/);
-      expect(html).toContain('/placeholders/demo.webm');
+      for (const source of demoMedia.sources) {
+        expect(html).toContain(source.src);
+      }
     });
 
     test('sets an optimised poster near the viewport and the image answers', async ({
@@ -281,9 +284,12 @@ for (const locale of locales) {
       for (const name of ['autoplay', 'loop', 'muted']) {
         await expect(el).not.toHaveAttribute(name, /.*/);
       }
-      const source = el.locator('source');
-      await expect(source).toHaveAttribute('src', '/placeholders/demo.webm');
-      await expect(source).toHaveAttribute('type', 'video/webm');
+      await expect(el.locator('source')).toHaveCount(demoMedia.sources.length);
+      for (const [i, source] of demoMedia.sources.entries()) {
+        const node = el.locator('source').nth(i);
+        await expect(node).toHaveAttribute('src', source.src);
+        await expect(node).toHaveAttribute('type', source.type);
+      }
       expect(await el.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
     });
 
@@ -331,7 +337,9 @@ for (const locale of locales) {
     });
 
     test('says so in text when the clip cannot load', async ({ page }) => {
-      await page.route('**/placeholders/demo.webm', (route) => route.abort());
+      for (const source of demoMedia.sources) {
+        await page.route(`**${source.src}`, (route) => route.abort());
+      }
       await page.goto(`/${locale}`);
       const status = page.locator('#drop-tracker [role="status"]');
       // In the page from the start, so the text is announced when it arrives,

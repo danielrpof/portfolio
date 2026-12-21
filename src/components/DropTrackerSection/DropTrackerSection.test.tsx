@@ -5,9 +5,10 @@ import {
   type ReactNode,
 } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import layerStyles from '@/components/LayerList/LayerList.module.css';
 import { deluxeNotification } from '@/lib/deluxe-notification';
+import { demoMedia } from '@/lib/demo-media';
 import en from '@/messages/en.json';
 import es from '@/messages/es.json';
 import { DropTrackerSection } from './DropTrackerSection';
@@ -32,6 +33,32 @@ vi.mock('next-intl/server', async () => {
         messages: files[current.locale],
         namespace: namespace as 'DropTracker',
       }),
+  };
+});
+
+// The demo media module is the real one unless a test overrides the stand-in
+// flag or the sources, which lets the finished-recording rendering be checked
+// before any real recording exists.
+const mediaOverride = vi.hoisted(() => ({
+  placeholder: undefined as boolean | undefined,
+  sources: undefined as unknown,
+}));
+
+vi.mock('@/lib/demo-media', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/demo-media')>();
+  return {
+    ...actual,
+    demoMedia: new Proxy(actual.demoMedia, {
+      get(target, key, receiver) {
+        if (key === 'placeholder' && mediaOverride.placeholder !== undefined) {
+          return mediaOverride.placeholder;
+        }
+        if (key === 'sources' && mediaOverride.sources !== undefined) {
+          return mediaOverride.sources;
+        }
+        return Reflect.get(target, key, receiver);
+      },
+    }),
   };
 });
 
@@ -201,8 +228,11 @@ for (const locale of ['en', 'es'] as const) {
         expect(video?.hasAttribute(name)).toBe(false);
       }
       const source = video?.querySelector('source');
-      expect(source?.getAttribute('src')).toBe('/placeholders/demo.webm');
-      expect(source?.getAttribute('type')).toBe('video/webm');
+      expect(source?.getAttribute('src')).toBe(demoMedia.sources[0].src);
+      expect(source?.getAttribute('type')).toBe(demoMedia.sources[0].type);
+      expect(video?.querySelectorAll('source')).toHaveLength(
+        demoMedia.sources.length,
+      );
       expect(host.querySelector('video, img')?.tagName).toBe('VIDEO');
     });
 
@@ -227,12 +257,12 @@ for (const locale of ['en', 'es'] as const) {
 
       const expected = [
         {
-          src: 'placeholders/watchlist.png',
+          src: demoMedia.screenshots[0].src.slice(1),
           alt: m.watchlistAlt,
           label: m.watchlistLabel,
         },
         {
-          src: 'placeholders/history.png',
+          src: demoMedia.screenshots[1].src.slice(1),
           alt: m.historyAlt,
           label: m.historyLabel,
         },
@@ -253,6 +283,43 @@ for (const locale of ['en', 'es'] as const) {
           `${expected[i].label}${m.screenshotSoon}`,
         );
       }
+    });
+
+    describe('once the recordings are real', () => {
+      afterEach(() => {
+        mediaOverride.placeholder = undefined;
+        mediaOverride.sources = undefined;
+      });
+
+      it('lists the video sources in module order and drops every marker and plate note', async () => {
+        mediaOverride.placeholder = false;
+        mediaOverride.sources = [
+          { src: '/demo/clip.mp4', type: 'video/mp4' },
+          { src: '/demo/clip.webm', type: 'video/webm' },
+        ];
+        const host = await render(locale);
+        const video = host.querySelector('video');
+        const sources = [...(video?.querySelectorAll('source') ?? [])];
+        expect(
+          sources.map((s) => [s.getAttribute('src'), s.getAttribute('type')]),
+        ).toEqual([
+          ['/demo/clip.mp4', 'video/mp4'],
+          ['/demo/clip.webm', 'video/webm'],
+        ]);
+        expect(video?.hasAttribute('data-placeholder')).toBe(false);
+        expect(
+          host.querySelector('details')?.hasAttribute('data-placeholder'),
+        ).toBe(false);
+        const items = [...host.querySelectorAll(`.${styles.shots} > li`)];
+        expect(items).toHaveLength(2);
+        for (const item of items) {
+          expect(item.hasAttribute('data-placeholder')).toBe(false);
+          expect(item.querySelector(`.${styles.plateNote}`)).toBeNull();
+          expect(item.querySelector(`.${styles.plateName}`)).not.toBeNull();
+        }
+        expect(host.textContent).not.toContain(m.screenshotSoon);
+        expect(host.textContent).not.toContain(m.posterLabel);
+      });
     });
 
     it('never marks any image as high priority', async () => {

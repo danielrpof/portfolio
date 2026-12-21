@@ -4,6 +4,7 @@ import { DropNotification } from '@/components/DropNotification/DropNotification
 import { LayerList } from '@/components/LayerList/LayerList';
 import { InternalLink, ProofLink } from '@/components/ProofLink/ProofLink';
 import { deluxeNotification } from '@/lib/deluxe-notification';
+import { demoMedia } from '@/lib/demo-media';
 import { repoUrl } from '@/lib/proof-links';
 import { DemoMedia } from './DemoMedia';
 import styles from './DropTrackerSection.module.css';
@@ -27,11 +28,6 @@ const tags = [
   'GitHub Actions',
   'Terraform',
   'Azure',
-] as const;
-
-const screenshots = [
-  { key: 'watchlist', src: '/placeholders/watchlist.png' },
-  { key: 'history', src: '/placeholders/history.png' },
 ] as const;
 
 // Each cell carries its own entrance and nothing inside a cell moves on its
@@ -78,13 +74,17 @@ export async function DropTrackerSection() {
         />
       </div>
       <ul className={styles.shots} data-entrance-item>
-        {screenshots.map(({ key, src }) => (
-          <li key={key} className={styles.shot} data-placeholder="">
+        {demoMedia.screenshots.map(({ key, src, width, height }) => (
+          <li
+            key={key}
+            className={styles.shot}
+            data-placeholder={demoMedia.placeholder ? '' : undefined}
+          >
             <Image
               className={styles.shotImage}
               src={src}
-              width={800}
-              height={600}
+              width={width}
+              height={height}
               alt={t(`${key}Alt`)}
               loading="lazy"
               decoding="async"
@@ -92,7 +92,9 @@ export async function DropTrackerSection() {
             />
             <span className={styles.plate} aria-hidden="true">
               <span className={styles.plateName}>{t(`${key}Label`)}</span>
-              <span className={styles.plateNote}>{t('screenshotSoon')}</span>
+              {demoMedia.placeholder ? (
+                <span className={styles.plateNote}>{t('screenshotSoon')}</span>
+              ) : null}
             </span>
           </li>
         ))}

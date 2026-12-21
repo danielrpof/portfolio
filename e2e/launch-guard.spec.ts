@@ -5,7 +5,10 @@ import { siteConfig } from '../src/lib/site-config.ts';
 // This guard is inert until the launch switch flips, by design: before launch
 // it only records how many placeholder markers each page still shows. Once
 // `siteConfig.launched` is true, any marker on any listed page fails the run.
-const launched: boolean = siteConfig.launched;
+// Set LAUNCH_DRY_RUN=1 to treat the site as launched and list what would still
+// block a launch, without flipping the switch.
+const launched: boolean =
+  siteConfig.launched || process.env.LAUNCH_DRY_RUN === '1';
 
 const countMarkers = (page: Page) =>
   page.evaluate(() => document.querySelectorAll('[data-placeholder]').length);

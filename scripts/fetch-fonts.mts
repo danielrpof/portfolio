@@ -42,6 +42,14 @@ export const FONT_MANIFEST: FontManifest = {
       sha256:
         'e739aff9b4d02c264341d6d4872edcda28e79373aeda936f659566a1cd3eb47f',
     },
+    // The unmodified static Semibold TrueType file from the same download. The
+    // link preview image reads it at build time, because next/og accepts TTF,
+    // OTF and WOFF but not WOFF2. It is never served or copied under public/.
+    {
+      name: 'Chillax-Semibold.ttf',
+      sha256:
+        'ea44f4823df8f4c1929127cf8f2f2a8aae824302cec582b8a19c5eb37c517f62',
+    },
   ],
 };
 
