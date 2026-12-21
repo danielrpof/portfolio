@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { DemoSource } from '@/lib/demo-media';
 import styles from './DemoVideo.module.css';
 
 // The demo is a plain native player: it never starts on its own, never loops
@@ -17,14 +18,14 @@ import styles from './DemoVideo.module.css';
 // the language switch's messages. The server HTML and the first client render
 // are the same: no poster, label showing, failure line empty.
 export function DemoVideo({
-  src,
+  sources,
   posterSrc,
   title,
   label,
   errorText,
   placeholder,
 }: {
-  src: string;
+  sources: readonly DemoSource[];
   posterSrc: string;
   title: string;
   label: string;
@@ -88,7 +89,9 @@ export function DemoVideo({
         poster={poster}
         data-placeholder={placeholder ? '' : undefined}
       >
-        <source src={src} type="video/webm" />
+        {sources.map((source) => (
+          <source key={source.src} src={source.src} type={source.type} />
+        ))}
       </video>
       {placeholder ? (
         <span

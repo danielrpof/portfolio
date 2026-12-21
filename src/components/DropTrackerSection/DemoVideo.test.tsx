@@ -2,6 +2,7 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { demoMedia, type DemoSource } from '@/lib/demo-media';
 import { StubIntersectionObserver } from '../../../tests/setup';
 import { DemoVideo } from './DemoVideo';
 
@@ -10,8 +11,8 @@ declare global {
 }
 
 const props = {
-  src: '/placeholders/demo.webm',
-  posterSrc: '/_next/image?url=%2Fplaceholders%2Fposter.png&w=1200&q=75',
+  sources: demoMedia.sources as readonly DemoSource[],
+  posterSrc: `/_next/image?url=${encodeURIComponent(demoMedia.poster.src)}&w=1200&q=75`,
   title: 'Demo title',
   label: 'Demo recording coming soon',
   errorText: 'The video could not load.',
@@ -63,8 +64,32 @@ describe('DemoVideo', () => {
     expect(video().getAttribute('title')).toBe(props.title);
     expect(video().hasAttribute('data-placeholder')).toBe(true);
     expect(video().querySelector('source')?.getAttribute('src')).toBe(
-      props.src,
+      props.sources[0].src,
     );
+  });
+
+  it('renders exactly one source, with its type, for the stand-in data', () => {
+    mount();
+    const sources = [...video().querySelectorAll('source')];
+    expect(sources).toHaveLength(1);
+    expect(sources[0].getAttribute('src')).toBe(demoMedia.sources[0].src);
+    expect(sources[0].getAttribute('type')).toBe(demoMedia.sources[0].type);
+  });
+
+  it('renders one source per entry, in the given order, each with its type', () => {
+    const both: readonly DemoSource[] = [
+      { src: '/demo/clip.mp4', type: 'video/mp4' },
+      { src: '/demo/clip.webm', type: 'video/webm' },
+    ];
+    mount({ sources: both });
+    const sources = [...video().querySelectorAll('source')];
+    expect(
+      sources.map((s) => [s.getAttribute('src'), s.getAttribute('type')]),
+    ).toEqual([
+      ['/demo/clip.mp4', 'video/mp4'],
+      ['/demo/clip.webm', 'video/webm'],
+    ]);
+    expect(video().getAttribute('preload')).toBe('none');
   });
 
   it('has no poster after mount and watches the slot with a 400px margin', () => {

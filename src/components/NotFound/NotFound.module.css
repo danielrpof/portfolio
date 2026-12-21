@@ -1,0 +1,118 @@
+/* The 404 page: a wordmark header, then one block per language. Tokens only,
+   and no motion at all. */
+.header {
+  padding-block: var(--space-lg);
+}
+
+/* Matches the wordmark in the top bar. */
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hit);
+  font-family: var(--font-head, system-ui, sans-serif);
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--head);
+  text-decoration: none;
+}
+
+.page {
+  display: block;
+}
+
+/* The header above is the top bar's height, expressed in tokens. */
+.frame {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-block-size: max(24rem, calc(100svh - (var(--hit) + 2 * var(--space-lg))));
+  padding-block: var(--space-3xl);
+}
+
+/* The two languages stack on a phone, English first, and sit side by side
+   from 860px. */
+.languages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* The divider between the stacked blocks. */
+.content + .content {
+  margin-block-start: var(--space-2xl);
+  padding-block-start: var(--space-2xl);
+  border-block-start: var(--border);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--muted);
+}
+
+/* The Spanish heading is an h2, so it takes the h1 look explicitly. */
+.title {
+  margin: var(--space-md) 0 0;
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+  letter-spacing: var(--tracking-h1);
+  text-wrap: balance;
+}
+
+/* Next adds no font preload links to this page, so the sentence is first laid
+   out in the fallback face and again in the real one, and the two can differ by
+   a line. Stacked, that moved the block under it. Two lines of room keep the
+   height the same in both faces. */
+.body {
+  margin: var(--space-md) 0 0;
+  max-inline-size: var(--measure-intro);
+  min-block-size: 2lh;
+  color: var(--text);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Colour, underline and the focus ring come from the global link rules. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hit);
+  line-height: var(--leading-tight);
+}
+
+@media (min-width: 860px) {
+  .body {
+    min-block-size: 0;
+  }
+
+  .frame {
+    padding-block: var(--space-4xl);
+  }
+
+  .languages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-3xl);
+  }
+
+  .content + .content {
+    margin-block-start: 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+}

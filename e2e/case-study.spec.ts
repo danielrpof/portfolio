@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { chapterHeadingId, chapters } from '../src/lib/case-study-chapters.ts';
+import { demoMedia } from '../src/lib/demo-media.ts';
 import { excerpts } from '../src/lib/excerpts.ts';
 import { pipelineGraph, stages } from '../src/lib/pipeline-graph.ts';
 import { proofTargets, proofUrl } from '../src/lib/proof-links.ts';
@@ -751,10 +752,15 @@ for (const locale of locales) {
       await expect(video).toHaveCount(1);
       await expect(video).toHaveAttribute('data-placeholder', '');
       await expect(video).toHaveAttribute('title', m.DropTracker.videoTitle);
-      await expect(video.locator('source')).toHaveAttribute(
-        'src',
-        '/placeholders/demo.webm',
+      await expect(video.locator('source')).toHaveCount(
+        demoMedia.sources.length,
       );
+      for (const [i, source] of demoMedia.sources.entries()) {
+        await expect(video.locator('source').nth(i)).toHaveAttribute(
+          'src',
+          source.src,
+        );
+      }
       await expect(
         demo.getByText(m.DropTracker.posterLabel, { exact: true }),
       ).toBeVisible();
@@ -784,7 +790,9 @@ for (const locale of locales) {
     test('the demo video says so in text when the clip cannot load', async ({
       page,
     }) => {
-      await page.route('**/placeholders/demo.webm', (route) => route.abort());
+      for (const source of demoMedia.sources) {
+        await page.route(`**${source.src}`, (route) => route.abort());
+      }
       await page.goto(path);
       const video = page.locator('#demo video');
       const status = page.locator('#demo [role="status"]');

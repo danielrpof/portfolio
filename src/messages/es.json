@@ -13,7 +13,9 @@
     "notificationBody": "Aparece en <name>{title}</name> — <name>{watched}</name> está en tu lista de seguimiento"
   },
   "Metadata": {
-    "title": "Daniel Restrepo · Desarrollador full stack"
+    "title": "Daniel Restrepo · Desarrollador full stack",
+    "description": "Desarrollador full stack que entrega productos completos: interfaz, API, base de datos y despliegue. Estudiante de ingeniería de software en Medellín.",
+    "jobTitle": "Desarrollador full stack"
   },
   "TopBar": {
     "skipToContent": "Saltar al contenido",
@@ -203,6 +205,7 @@
     "repo": "Ver el repositorio",
     "contact": "Envíame un mensaje",
     "metaTitle": "Caso de estudio de drop-tracker · Daniel Restrepo",
+    "metaDescription": "Una app autoalojada que publica en Discord cuando un artista que sigo lanza algo. Un caso de estudio de cómo se construye, se prueba y se despliega.",
     "chaptersLabel": "Capítulos",
     "layersLabel": "Cómo está construido drop-tracker, de la interfaz a las notificaciones",
     "layers": {
@@ -269,5 +272,12 @@
       "bugs": "Errores encontrados y corregidos",
       "whatsNext": "Lo que sigue"
     }
+  },
+  "NotFound": {
+    "label": "Lado 404",
+    "title": "Página no encontrada",
+    "body": "Esta dirección no corresponde a ninguna página del sitio.",
+    "home": "Volver al inicio",
+    "caseStudy": "Caso de estudio de drop-tracker"
   }
 }

@@ -1,0 +1,74 @@
+name: Production audit
+
+# On demand only. Run it from main once the deploy of the commit you want to
+# check is live: it audits the live site with the same Lighthouse gates as CI
+# and an axe scan of every page and of the 404 page in both languages, and it
+# only succeeds when production serves the commit it was started from. It only
+# reads pages: it never submits the contact form, so it sends no email. It
+# needs no credentials and uses only the workflow's built-in read-only token.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Production URL to audit. Empty means the site URL in the site config.
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: production-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The commit this run was started from, which is also the run's head SHA.
+      AUDIT_EXPECTED_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Refuses a wrong host and a deploy of another commit, then hands the
+      # resolved URL to the steps below as AUDIT_BASE_URL and LHCI_BASE_URL.
+      - id: target
+        name: Check the audit target and the deployed commit
+        env:
+          AUDIT_BASE_URL: ${{ inputs.base_url }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-audit-target.mts
+      - name: Record what is audited
+        run: |
+          {
+            echo "Audited commit: $AUDIT_EXPECTED_SHA"
+            echo "Base URL: $AUDIT_BASE_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Lighthouse
+        run: pnpm exec lhci autorun
+      # Runs even when Lighthouse failed, so one run reports both results, but
+      # never after the target check failed.
+      - name: Axe and page checks
+        if: ${{ !cancelled() && steps.target.conclusion == 'success' }}
+        run: pnpm exec playwright test -c playwright.audit.config.ts
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci
+          include-hidden-files: true
+          retention-days: 14
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -70,6 +70,47 @@ CANARY_BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.ca
 
 A localhost address starts the production build with the test sender. The workflow never sets `CANARY_BASE_URL`: the address comes from the site config, so a domain change moves the canary too.
 
+## Production audit
+
+A manual workflow (`.github/workflows/production-audit.yml`) audits the live site. It only reads pages: it never submits the contact form and sends no email. It refuses a base URL that is not https, is a local address or ends in `.vercel.app`, so it can run only once the custom domain serves the site.
+
+What it checks:
+
+- Lighthouse on mobile, median of 3 runs, on every page in `pages.json`, with the same gates as CI. Each page must also answer a good HTTP status.
+- The 404 page in both languages (`/en/this-page-does-not-exist` and `/es/esta-pagina-no-existe`), with the performance, accessibility and budget gates. SEO and Best Practices are not asserted on it, because its error status and noindex are intended.
+- axe, WCAG A and AA, at 1280 and 390 pixels wide with reduced motion, on every page and on the 404 in both languages. Each scan must show that the colour contrast rule ran on the page.
+- The analytics page view request answers 2xx without a redirect, no cookie is set, and every absolute URL in the head is on the audited origin.
+- Production serves the commit the run was dispatched from. The footer of every page links the deployed commit, and the run fails unless that is the commit the workflow started from.
+
+When to run it: on the live domain before the launch pull request and once after it. Each time, run it from `main`, once the footer of `/en` links the commit you just merged. A run fails at its first check if production still serves an older commit; wait for the deploy to finish and dispatch it again.
+
+To run it:
+
+```sh
+gh workflow run production-audit.yml -f base_url=https://<domain>
+```
+
+Leave `base_url` out to audit the site URL in the site config. The run's summary names the audited commit. The Lighthouse reports and the Playwright report are attached to the run as artifacts for 14 days. To find the run for one commit, use `gh run list --workflow production-audit.yml --commit <sha>`; never take the most recent run for the latest deploy.
+
+### Walkthrough by hand
+
+The audit cannot judge these two things. Do them yourself on the live domain, in English and in Spanish, on every page and on the 404 (`/en/this-page-does-not-exist` and `/es/esta-pagina-no-existe`).
+
+Keyboard only, without the mouse:
+
+- [ ] The Tab order is logical on every page and on the 404.
+- [ ] Every control shows a visible focus ring.
+- [ ] The skip link comes first and jumps past the top bar.
+- [ ] The EN | ES switch works from the keyboard.
+- [ ] Both CV links work from the keyboard.
+- [ ] The contact form can be reached and operated, field by field up to the send button, without a mouse. Send a message only if you want one.
+- [ ] There is no focus trap: Tab and Shift+Tab always move on.
+
+Reduced motion:
+
+- [ ] With the operating system setting on, there is no needle-drop or entrance motion, and all content is fully visible on every page and on the 404.
+- [ ] With the setting off, the motion plays once.
+
 ## Browser tests on Linux
 
 CI runs the end-to-end suites in Linux Chromium, where text renders about 5% wider than on Windows. A check about text fit or line count can pass locally and still fail in CI. To run a spec in the Linux browser, use the Playwright image: the repo code and the site server run on your machine, and only the browser runs in the container. The image and `@playwright/test` must be the same version (1.65.2 here).

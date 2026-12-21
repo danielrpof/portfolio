@@ -28,6 +28,7 @@ import {
 } from '@/lib/case-study-chapters';
 import { excerpts } from '@/lib/excerpts';
 import { stages, type StageId } from '@/lib/pipeline-graph';
+import { pageAlternates } from '@/lib/seo';
 import {
   hintTarget,
   proofTargets,
@@ -82,7 +83,12 @@ export async function generateMetadata({
   if (!hasLocale(routing.locales, locale)) notFound();
   const t = await getTranslations({ locale, namespace: 'CaseStudy' });
 
-  return { title: t('metaTitle') };
+  // Never an openGraph object here: it would replace the layout's.
+  return {
+    title: t('metaTitle'),
+    description: t('metaDescription'),
+    alternates: pageAlternates(locale, '/projects/drop-tracker'),
+  };
 }
 
 export default async function DropTrackerCaseStudyPage({

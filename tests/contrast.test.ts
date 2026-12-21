@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PALETTE } from '../src/lib/palette';
 import { parseCss } from './css-parse';
 
 type Rgb = [number, number, number];
@@ -194,6 +195,48 @@ describe('pipeline diagram', () => {
     const r = ratioRgb(text, rgb('--bg'));
     expect(round(r)).toBe(1.82);
     expect(r).toBeLessThan(NON_TEXT_MINIMUM);
+  });
+});
+
+// The link preview image has no grain and draws the palette values directly.
+// The name is a three-stop fade (text, head, muted) over the ground, with its
+// last stop also able to cross a ring; the headline can cross a ring too; the
+// tag sits where no ring reaches. The rings themselves are decorative.
+describe('preview image', () => {
+  const LARGE_TEXT_MINIMUM = 3;
+
+  it.each([
+    ['name, top stop, on the ground', 'text', 'bg', 14.04, LARGE_TEXT_MINIMUM],
+    [
+      'name, middle stop, on the ground',
+      'head',
+      'bg',
+      12.79,
+      LARGE_TEXT_MINIMUM,
+    ],
+    [
+      'name, bottom stop, on the ground',
+      'muted',
+      'bg',
+      5.99,
+      LARGE_TEXT_MINIMUM,
+    ],
+    ['name, bottom stop, on a ring', 'muted', 'line', 4.13, LARGE_TEXT_MINIMUM],
+    ['headline on the ground', 'head', 'bg', 12.79, 4.5],
+    ['headline on a ring', 'head', 'line', 8.8, 4.5],
+    ['tag on the ground', 'muted', 'bg', 5.99, 4.5],
+  ] as const)('%s is %d, at least %d', (_name, fg, bg, expected, minimum) => {
+    const r = ratio(PALETTE[fg], PALETTE[bg]);
+    expect(round(r)).toBe(expected);
+    expect(r).toBeGreaterThanOrEqual(minimum);
+  });
+
+  it('draws the same colours the tokens declare', () => {
+    expect(PALETTE.bg).toBe(token('--bg'));
+    expect(PALETTE.line).toBe(token('--line'));
+    expect(PALETTE.text).toBe(token('--text'));
+    expect(PALETTE.head).toBe(token('--head'));
+    expect(PALETTE.muted).toBe(token('--muted'));
   });
 });
 

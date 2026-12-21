@@ -1,4 +1,5 @@
 import { getImageProps } from 'next/image';
+import { demoMedia } from '@/lib/demo-media';
 import { DemoVideo } from './DemoVideo';
 import styles from './DemoMedia.module.css';
 
@@ -10,9 +11,9 @@ import styles from './DemoMedia.module.css';
 // candidate of the source set is the 1x URL; the plain src is the 2x one.
 export function demoPosterSrc(): string {
   const { props } = getImageProps({
-    src: '/placeholders/poster.png',
-    width: 1200,
-    height: 675,
+    src: demoMedia.poster.src,
+    width: demoMedia.poster.width,
+    height: demoMedia.poster.height,
     quality: 75,
     alt: '',
   });
@@ -35,14 +36,17 @@ export function DemoMedia({
   return (
     <>
       <DemoVideo
-        src="/placeholders/demo.webm"
+        sources={demoMedia.sources}
         posterSrc={demoPosterSrc()}
         title={title}
         label={label}
         errorText={errorText}
-        placeholder
+        placeholder={demoMedia.placeholder}
       />
-      <details className={styles.description} data-placeholder="">
+      <details
+        className={styles.description}
+        data-placeholder={demoMedia.placeholder ? '' : undefined}
+      >
         <summary>{summary}</summary>
         <p>{description}</p>
       </details>

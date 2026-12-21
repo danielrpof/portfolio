@@ -201,7 +201,7 @@ describe('ensureFonts', () => {
 });
 
 describe('FONT_MANIFEST', () => {
-  it('pins exactly the two official files', () => {
+  it('pins exactly the official files', () => {
     expect(FONT_MANIFEST.repo).toBe('danielrpof/portfolio-fonts');
     expect(FONT_MANIFEST.files).toEqual([
       {
@@ -213,6 +213,11 @@ describe('FONT_MANIFEST', () => {
         name: 'Satoshi-Variable.woff2',
         sha256:
           'e739aff9b4d02c264341d6d4872edcda28e79373aeda936f659566a1cd3eb47f',
+      },
+      {
+        name: 'Chillax-Semibold.ttf',
+        sha256:
+          'ea44f4823df8f4c1929127cf8f2f2a8aae824302cec582b8a19c5eb37c517f62',
       },
     ]);
   });

@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
@@ -7,6 +8,7 @@ import { EntranceEffects } from '@/components/EntranceEffects/EntranceEffects';
 import { Footer } from '@/components/Footer/Footer';
 import { TopBar } from '@/components/TopBar/TopBar';
 import { routing } from '@/i18n/routing';
+import { analyticsEnabled } from '@/lib/analytics';
 import { MOTION_GATE } from '@/lib/motion-gate';
 import { siteConfig } from '@/lib/site-config';
 import { THEME_COLOR } from '@/lib/theme-color';
@@ -25,6 +27,11 @@ export const viewport: Viewport = {
   themeColor: THEME_COLOR,
 };
 
+const openGraphLocales = {
+  en: 'en_US',
+  es: 'es_CO',
+} satisfies Record<(typeof routing.locales)[number], string>;
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -34,10 +41,23 @@ export async function generateMetadata({
 }: Pick<LayoutProps<'/[locale]'>, 'params'>): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  const t = await getTranslations({ locale, namespace: 'Metadata' });
+  const [t, hero] = await Promise.all([
+    getTranslations({ locale, namespace: 'Metadata' }),
+    getTranslations({ locale, namespace: 'Hero' }),
+  ]);
 
   return {
+    // Every relative URL in the metadata (canonical, alternates, the preview
+    // image) resolves against this origin.
+    metadataBase: new URL(siteConfig.siteUrl),
     title: t('title'),
+    // Only the fields every page shares. A page-level openGraph object would
+    // replace this one wholesale, so pages never set their own.
+    openGraph: {
+      type: 'website',
+      siteName: hero('name'),
+      locale: openGraphLocales[locale],
+    },
     robots: siteConfig.launched ? undefined : { index: false, follow: false },
   };
 }
@@ -81,6 +101,7 @@ export default async function RootLayout({
           {nowbar}
         </NextIntlClientProvider>
         <EntranceEffects />
+        {analyticsEnabled(process.env) && <Analytics />}
       </body>
     </html>
   );

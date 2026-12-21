@@ -1,3 +1,6 @@
-// The browser UI colour (address bar, overscroll area). It must equal the --bg
-// token in tokens.css; tests/tokens.test.ts keeps the two in sync.
-export const THEME_COLOR = '#2b0f16';
+// The browser UI colour (address bar, overscroll area). It is the --bg token,
+// read from the palette module that tests/tokens.test.ts keeps equal to
+// tokens.css.
+import { PALETTE } from './palette';
+
+export const THEME_COLOR = PALETTE.bg;
