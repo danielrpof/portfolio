@@ -51,7 +51,7 @@ export const siteConfig = {
     en: '/cv/daniel-restrepo-cv-en.pdf',
     es: '/cv/daniel-restrepo-cv-es.pdf',
   },
-  placeholderCv: true,
+  placeholderCv: false,
   contactSenderVerified: 'onboarding@resend.dev',
   uiStringsSignedOff: { en: null, es: null },
 } as const satisfies SiteConfig;
